@@ -18,7 +18,7 @@ export default function DotSellerHome() {
   const [dotSession, setDotSession] = useState<DotSession | null>(null);
   const [dotApps, setDotApps] = useState<string[]>([]);
 
-  const dotClient = useMemo(() => createDotIdClient({ appId: 'label-sorter' }), []);
+  const dotClient = useMemo(() => createDotIdClient({ appId: 'dot-seller' }), []);
 
   useEffect(() => {
     defineAppSwitcher();
