@@ -80,6 +80,15 @@ export async function parseLabelPdfs(
   files: File[],
   onProgress?: (done: number, total: number) => void,
 ): Promise<{ summary: LabelSummary; buffers: ArrayBuffer[] }> {
+  // Read all File bytes immediately before any async module import or input reset
+  const buffers = await Promise.all(files.map((f) => f.arrayBuffer()));
+  const emptyIdx = buffers.findIndex((buf) => !buf || buf.byteLength === 0);
+  if (emptyIdx !== -1) {
+    throw new Error(
+      `"${files[emptyIdx]?.name || 'Selected file'}" is empty (0 bytes). Please choose a valid Meesho shipping label PDF.`,
+    );
+  }
+
   const pdfjs = await import('pdfjs-dist');
   if (!pdfjs.GlobalWorkerOptions.workerSrc) {
     pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -88,9 +97,8 @@ export async function parseLabelPdfs(
     ).toString();
   }
 
-  const buffers = await Promise.all(files.map((f) => f.arrayBuffer()));
   const docs = await Promise.all(
-    buffers.map((buf) => pdfjs.getDocument({ data: buf.slice(0) }).promise),
+    buffers.map((buf) => pdfjs.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise),
   );
 
   const totalPages = docs.reduce((s, d) => s + d.numPages, 0);

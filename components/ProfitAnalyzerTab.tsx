@@ -71,6 +71,8 @@ export default function ProfitAnalyzerTab({
       setSourceName(file.name);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to read Excel file.');
+    } finally {
+      if (inputRef.current) inputRef.current.value = '';
     }
   }
 
@@ -130,8 +132,7 @@ export default function ProfitAnalyzerTab({
             type="file"
             accept=".xlsx,.xls,.csv"
             onChange={(e) => {
-              handleFile(e.target.files?.[0]);
-              e.currentTarget.value = '';
+              void handleFile(e.target.files?.[0]);
             }}
           />
           <Upload size={26} color="#2563eb" />

@@ -63,6 +63,7 @@ export default function LabelSorterTab({
     } finally {
       setBusy(false);
       setProgress('');
+      if (inputRef.current) inputRef.current.value = '';
     }
   }
 
@@ -84,6 +85,7 @@ export default function LabelSorterTab({
     } finally {
       setBusy(false);
       setProgress('');
+      if (inputRef.current) inputRef.current.value = '';
     }
   }
 
@@ -117,8 +119,7 @@ export default function LabelSorterTab({
             accept=".pdf,application/pdf"
             multiple
             onChange={(e) => {
-              handleFiles(e.target.files);
-              e.currentTarget.value = '';
+              void handleFiles(e.target.files);
             }}
           />
           <Upload size={26} color="#2563eb" />
