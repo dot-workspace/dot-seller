@@ -50,13 +50,26 @@ function classifyStatus(raw: string): RawOrderRow['status'] {
   return 'other';
 }
 
-function pickKey(headers: string[], patterns: RegExp[]): string | null {
+function pickIndex(headers: string[], patterns: RegExp[]): number {
   for (const p of patterns) {
-    const hit = headers.find((h) => p.test(h));
-    if (hit) return hit;
+    const idx = headers.findIndex((h) => p.test(h));
+    if (idx !== -1) return idx;
   }
-  return null;
+  return -1;
 }
+
+const SKU_PATTERNS = [/supplier\s*sku/i, /\bsku\b/i, /product\s*name/i, /catalog/i];
+const STATUS_PATTERNS = [/live\s*order\s*status/i, /order\s*status/i, /\bstatus\b/i];
+const SETTLE_PATTERNS = [
+  /final\s*settlement/i,
+  /bank\s*settlement/i,
+  /settlement\s*amount/i,
+  /total\s*settlement/i,
+  /net\s*amount/i,
+  /payout/i,
+];
+const ORDER_PATTERNS = [/sub\s*order/i, /order\s*id/i, /order\s*no/i];
+const SHIP_PATTERNS = [/return\s*shipping/i, /shipping\s*charge/i, /recovery/i];
 
 export async function parseMeeshoExcel(file: File): Promise<RawOrderRow[]> {
   const buf = await file.arrayBuffer();
@@ -66,37 +79,59 @@ export async function parseMeeshoExcel(file: File): Promise<RawOrderRow[]> {
   const sheetName =
     wb.SheetNames.find((n) => /order\s*payment|settlement|payment/i.test(n)) ?? wb.SheetNames[0];
   const sheet = wb.Sheets[sheetName];
-  const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
-  if (!json.length) return [];
+  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
+  if (!matrix.length) return [];
 
-  const headers = Object.keys(json[0]);
-  const skuKey = pickKey(headers, [/supplier\s*sku/i, /\bsku\b/i, /product\s*name/i, /catalog/i]);
-  const statusKey = pickKey(headers, [/live\s*order\s*status/i, /order\s*status/i, /status/i]);
-  const settleKey = pickKey(headers, [
-    /final\s*settlement/i,
-    /bank\s*settlement/i,
-    /settlement\s*amount/i,
-    /net\s*amount/i,
-    /payout/i,
-  ]);
-  const orderKey = pickKey(headers, [/sub\s*order/i, /order\s*id/i, /order\s*no/i]);
-  const shipKey = pickKey(headers, [/return\s*shipping/i, /shipping\s*charge/i, /recovery/i]);
+  // Scan top 15 rows to locate the real header row (Meesho sheets often have title/blank rows on row 1-2)
+  let headerRowIdx = 0;
+  let bestScore = -1;
+  const scanLimit = Math.min(15, matrix.length);
+  for (let r = 0; r < scanLimit; r++) {
+    const rowHeaders = (matrix[r] ?? []).map((cell) => String(cell ?? '').replace(/\s+/g, ' ').trim());
+    const hasSku = pickIndex(rowHeaders, SKU_PATTERNS) !== -1;
+    const hasSettle = pickIndex(rowHeaders, SETTLE_PATTERNS) !== -1;
+    const hasStatus = pickIndex(rowHeaders, STATUS_PATTERNS) !== -1;
+    const hasOrder = pickIndex(rowHeaders, ORDER_PATTERNS) !== -1;
+    const score = (hasSku ? 3 : 0) + (hasSettle ? 3 : 0) + (hasStatus ? 1 : 0) + (hasOrder ? 1 : 0);
+    if (score > bestScore) {
+      bestScore = score;
+      headerRowIdx = r;
+    }
+  }
 
-  if (!skuKey || !settleKey) {
+  const headers = (matrix[headerRowIdx] ?? []).map((cell) => String(cell ?? '').replace(/\s+/g, ' ').trim());
+  const skuIdx = pickIndex(headers, SKU_PATTERNS);
+  const statusIdx = pickIndex(headers, STATUS_PATTERNS);
+  const settleIdx = pickIndex(headers, SETTLE_PATTERNS);
+  const orderIdx = pickIndex(headers, ORDER_PATTERNS);
+  const shipIdx = pickIndex(headers, SHIP_PATTERNS);
+
+  if (skuIdx === -1 || settleIdx === -1) {
+    const nonEmpty = headers.filter(Boolean).slice(0, 8);
     throw new Error(
-      `Could not find SKU or Settlement columns. Found columns: ${headers.slice(0, 8).join(', ')}`,
+      `Could not find SKU or Settlement columns. Found columns: ${nonEmpty.join(', ') || '(none)'}`,
     );
   }
 
-  return json
-    .map((row, i) => ({
-      orderId: orderKey ? String(row[orderKey] ?? `ROW-${i + 1}`) : `ROW-${i + 1}`,
-      sku: String(row[skuKey] ?? '').trim() || 'UNKNOWN-SKU',
-      status: statusKey ? classifyStatus(String(row[statusKey] ?? '')) : 'delivered',
-      settlement: num(row[settleKey]),
-      shippingPenalty: shipKey ? Math.abs(num(row[shipKey])) : 0,
-    }))
-    .filter((r) => r.sku !== 'UNKNOWN-SKU' || r.settlement !== 0);
+  const dataRows = matrix.slice(headerRowIdx + 1);
+  return dataRows
+    .map((row, i) => {
+      const cells = Array.isArray(row) ? row : [];
+      const orderId = orderIdx !== -1 ? String(cells[orderIdx] ?? '').trim() || `ROW-${i + 1}` : `ROW-${i + 1}`;
+      const sku = String(cells[skuIdx] ?? '').trim() || 'UNKNOWN-SKU';
+      return {
+        orderId,
+        sku,
+        status: statusIdx !== -1 ? classifyStatus(String(cells[statusIdx] ?? '')) : 'delivered',
+        settlement: num(cells[settleIdx]),
+        shippingPenalty: shipIdx !== -1 ? Math.abs(num(cells[shipIdx])) : 0,
+      };
+    })
+    .filter((r) => {
+      if (r.sku === 'UNKNOWN-SKU' && r.settlement === 0) return false;
+      if (/^(grand\s*)?total\b/i.test(r.sku) || /^(grand\s*)?total\b/i.test(r.orderId)) return false;
+      return true;
+    });
 }
 
 export function buildProfitReport(

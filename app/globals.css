@@ -26,21 +26,23 @@ html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); fo
   background: rgba(255,255,255,0.85); backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
-.brand-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; white-space: nowrap; flex-shrink: 0; }
+.brand-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; white-space: nowrap; }
 
-.tabs { display: flex; gap: 4px; background: #eef2f6; padding: 4px; border-radius: 12px; }
+.tabs { display: flex; gap: 4px; background: #eef2f6; padding: 4px; border-radius: 12px; flex-shrink: 0; }
 .tab {
   border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 600;
-  padding: 7px 14px; border-radius: 9px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all .15s;
+  padding: 7px 14px; border-radius: 9px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  white-space: nowrap; transition: all .15s;
 }
 .tab.active { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
 
-.top-actions { display: flex; align-items: center; gap: 8px; }
+.top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: 9px 15px; border-radius: 10px; border: 1px solid var(--line);
-  background: #fff; color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all .15s;
+  background: #fff; color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all .15s;
 }
 .btn:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -48,7 +50,7 @@ html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); fo
 .btn.primary:hover:not(:disabled) { background: #1f2937; }
 .btn.sm { padding: 6px 11px; font-size: 12.5px; border-radius: 999px; }
 
-.container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 24px 20px 80px; flex: 1; }
+.container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 24px 20px 112px; flex: 1; }
 
 .hero-bar { margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .hero-bar h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
@@ -104,8 +106,18 @@ tr:last-child td { border-bottom: 0; }
 .notice { padding: 12px 14px; border-radius: 12px; font-size: 13px; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
 .error-box { padding: 12px 14px; border-radius: 12px; font-size: 13px; background: var(--bad-bg); color: var(--bad); }
 
-@media (max-width: 720px) {
-  .topbar { flex-wrap: wrap; height: auto; padding: 10px 14px; }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-scroll th:first-child,
+.table-scroll td:first-child {
+  position: sticky; left: 0; background: var(--surface); z-index: 1;
+}
+
+@media (max-width: 900px) {
+  .topbar { flex-wrap: wrap; height: auto; padding: 10px 14px; gap: 10px; }
   .tabs { order: 3; width: 100%; justify-content: space-between; }
   .tab { flex: 1; justify-content: center; font-size: 12.5px; padding: 7px 8px; }
+}
+
+@media (max-width: 520px) {
+  .brand-badge { display: none; }
 }

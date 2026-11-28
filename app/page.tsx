@@ -18,7 +18,7 @@ export default function DotSellerHome() {
   const [dotSession, setDotSession] = useState<DotSession | null>(null);
   const [dotApps, setDotApps] = useState<string[]>([]);
 
-  const dotClient = useMemo(() => createDotIdClient({ appId: 'label-sorter' }), []);
+  const dotClient = useMemo(() => createDotIdClient({ appId: 'dot-seller' }), []);
 
   useEffect(() => {
     defineAppSwitcher();
@@ -34,6 +34,10 @@ export default function DotSellerHome() {
   }, [dotClient]);
 
   const handleContext = useCallback((txt: string) => setAiContext(txt), []);
+  const switchTab = useCallback((next: Tab) => {
+    setTab(next);
+    if (typeof window !== 'undefined') window.scrollTo(0, 0);
+  }, []);
 
   return (
     <div className="shell">
@@ -53,21 +57,21 @@ export default function DotSellerHome() {
           <button
             type="button"
             className={`tab${tab === 'labels' ? ' active' : ''}`}
-            onClick={() => setTab('labels')}
+            onClick={() => switchTab('labels')}
           >
             <PackageCheck size={16} /> Label Sorter
           </button>
           <button
             type="button"
             className={`tab${tab === 'profit' ? ' active' : ''}`}
-            onClick={() => setTab('profit')}
+            onClick={() => switchTab('profit')}
           >
             <BarChart3 size={16} /> Profit & RTO
           </button>
           <button
             type="button"
             className={`tab${tab === 'pro' ? ' active' : ''}`}
-            onClick={() => setTab('pro')}
+            onClick={() => switchTab('pro')}
           >
             <Crown size={16} /> Pro Plans
           </button>
@@ -121,7 +125,7 @@ export default function DotSellerHome() {
                   <li>Daily SKU packing picklist CSV</li>
                   <li>Sample Profit & RTO Analyzer preview</li>
                 </ul>
-                <button type="button" className="btn" onClick={() => setTab('labels')}>
+                <button type="button" className="btn" onClick={() => switchTab('labels')}>
                   Use Free Tools
                 </button>
               </div>

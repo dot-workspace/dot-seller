@@ -114,9 +114,12 @@ export default function LabelSorterTab({
           <input
             ref={inputRef}
             type="file"
-            accept="application/pdf,.pdf"
+            accept=".pdf,application/pdf"
             multiple
-            onChange={(e) => handleFiles(e.target.files)}
+            onChange={(e) => {
+              handleFiles(e.target.files);
+              e.currentTarget.value = '';
+            }}
           />
           <Upload size={26} color="#2563eb" />
           <strong>{busy ? progress : 'Drop Meesho Shipping Label PDFs here (or click to browse)'}</strong>
