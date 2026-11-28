@@ -21,6 +21,7 @@ export default function ProfitAnalyzerTab({
   onContextChange: (summaryText: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [drag, setDrag] = useState(false);
   const [rows, setRows] = useState<RawOrderRow[]>([]);
   const [sourceName, setSourceName] = useState('');
   const [costs, setCosts] = useState<Record<string, number>>({});
@@ -77,7 +78,7 @@ export default function ProfitAnalyzerTab({
     setError('');
     const sample = getSampleMeeshoData();
     setRows(sample.rows);
-    setSourceName('Sample Meesho Settlement (120 Orders)');
+    setSourceName(`Sample Meesho Settlement (${sample.rows.length} Orders)`);
     setCosts((prev) => ({ ...sample.defaultCosts, ...prev }));
   }
 
@@ -113,12 +114,25 @@ export default function ProfitAnalyzerTab({
       </div>
 
       <div className="card">
-        <div className="dropzone" onClick={() => inputRef.current?.click()}>
+        <div
+          className={`dropzone${drag ? ' drag' : ''}`}
+          onClick={() => inputRef.current?.click()}
+          onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+          onDragLeave={() => setDrag(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDrag(false);
+            handleFile(e.dataTransfer.files?.[0]);
+          }}
+        >
           <input
             ref={inputRef}
             type="file"
             accept=".xlsx,.xls,.csv"
-            onChange={(e) => handleFile(e.target.files?.[0])}
+            onChange={(e) => {
+              handleFile(e.target.files?.[0]);
+              e.currentTarget.value = '';
+            }}
           />
           <Upload size={26} color="#2563eb" />
           <strong>
@@ -163,7 +177,7 @@ export default function ProfitAnalyzerTab({
             </div>
           </div>
 
-          <div className="card" style={{ overflowX: 'auto' }}>
+          <div className="card table-scroll">
             <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>SKU-Wise Profit & Loss (worst losses on top)</h3>
             <table>
               <thead>

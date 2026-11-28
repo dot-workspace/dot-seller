@@ -57,10 +57,10 @@ function detectSkuAndQty(text: string): { sku: string; qty: number; size: string
 
   // Pattern 1: explicit "SKU" column header followed by values
   const tableMatch = clean.match(
-    /SKU\s+(?:Size\s+)?Qty[\s\S]{0,60}?\b([A-Za-z0-9][A-Za-z0-9_\-./ ]{1,42}?)\s+(Free\s*Size|XXS|XS|S|M|L|XL|XXL|2XL|3XL|4XL|\d{1,2}\s*(?:cm|mm|in)?|One\s*Size|-)\s+(\d{1,2})\b/i,
+    /SKU\s+(?:Size\s+)?Qty[\s\S]{0,80}?\b([A-Za-z0-9][A-Za-z0-9_\-./ ]{1,42}?)\s+(Free\s*Size|One\s*Size|XXS|XS|S|M|L|XL|XXL|2XL|3XL|4XL|5XL|\d{1,2}\s*(?:-\s*\d{1,2}\s*(?:Months|Years|Y|M)|cm|mm|in)?|-)\s+(\d{1,2})\b/i,
   );
   if (tableMatch) {
-    sku = tableMatch[1].trim();
+    sku = tableMatch[1].replace(/\b(?:Color|Order\s*No\.?)$/i, '').trim() || 'UNIDENTIFIED-SKU';
     size = tableMatch[2].trim();
     qty = Math.max(1, parseInt(tableMatch[3], 10) || 1);
     return { sku, qty, size };
@@ -81,7 +81,12 @@ export async function parseLabelPdfs(
   onProgress?: (done: number, total: number) => void,
 ): Promise<{ summary: LabelSummary; buffers: ArrayBuffer[] }> {
   const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
+  if (!pdfjs.GlobalWorkerOptions.workerSrc) {
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+      'pdfjs-dist/build/pdf.worker.min.mjs',
+      import.meta.url,
+    ).toString();
+  }
 
   const buffers = await Promise.all(files.map((f) => f.arrayBuffer()));
   const docs = await Promise.all(
