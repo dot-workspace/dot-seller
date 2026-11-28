@@ -1,0 +1,185 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BarChart3, Crown, PackageCheck } from 'lucide-react';
+import { defineAppSwitcher } from '@dot-workspace/app-switcher';
+import { defineAskDobal } from '@dot-workspace/ask-dobal';
+import { createDotIdClient, type DotSession } from '@dot-workspace/dot-id';
+import LabelSorterTab from '@/components/LabelSorterTab';
+import ProfitAnalyzerTab from '@/components/ProfitAnalyzerTab';
+
+type Tab = 'labels' | 'profit' | 'pro';
+
+export default function DotSellerHome() {
+  const [tab, setTab] = useState<Tab>('labels');
+  const [aiContext, setAiContext] = useState(
+    'User is on Dot Seller (Meesho Label Sorter & Profit/RTO Analyzer). No files uploaded yet.',
+  );
+  const [dotSession, setDotSession] = useState<DotSession | null>(null);
+  const [dotApps, setDotApps] = useState<string[]>([]);
+
+  const dotClient = useMemo(() => createDotIdClient({ appId: 'label-sorter' }), []);
+
+  useEffect(() => {
+    defineAppSwitcher();
+    defineAskDobal();
+    const sync = (s: DotSession | null) => {
+      setDotSession(s);
+      setDotApps(s?.apps ?? []);
+    };
+    sync(dotClient.getSession());
+    const unsub = dotClient.onAuthChange(sync);
+    dotClient.consumeCallback().then(sync);
+    return unsub;
+  }, [dotClient]);
+
+  const handleContext = useCallback((txt: string) => setAiContext(txt), []);
+
+  return (
+    <div className="shell">
+      <header className="topbar">
+        <div className="brand">
+          <img
+            src="https://dotworkspace.vercel.app/assets/dot-workspace-icon.svg"
+            alt="Dot Seller"
+            width={38}
+            height={20}
+          />
+          <span>Dot Seller</span>
+          <span className="brand-badge">Meesho Toolkit</span>
+        </div>
+
+        <nav className="tabs" aria-label="Seller tools">
+          <button
+            type="button"
+            className={`tab${tab === 'labels' ? ' active' : ''}`}
+            onClick={() => setTab('labels')}
+          >
+            <PackageCheck size={16} /> Label Sorter
+          </button>
+          <button
+            type="button"
+            className={`tab${tab === 'profit' ? ' active' : ''}`}
+            onClick={() => setTab('profit')}
+          >
+            <BarChart3 size={16} /> Profit & RTO
+          </button>
+          <button
+            type="button"
+            className={`tab${tab === 'pro' ? ' active' : ''}`}
+            onClick={() => setTab('pro')}
+          >
+            <Crown size={16} /> Pro Plans
+          </button>
+        </nav>
+
+        <div className="top-actions">
+          {dotSession ? (
+            <button
+              type="button"
+              className="btn sm"
+              title={`Signed in as ${dotSession.user.email} — click to sign out`}
+              onClick={() => dotClient.signOut()}
+            >
+              {dotSession.user.name} · Sign out
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => dotClient.signIn({ returnTo: window.location.href })}
+            >
+              Sign in with Dot ID
+            </button>
+          )}
+          <dot-app-switcher apps={dotApps.join(',')} />
+        </div>
+      </header>
+
+      <main className="container">
+        {tab === 'labels' && <LabelSorterTab onContextChange={handleContext} />}
+        {tab === 'profit' && <ProfitAnalyzerTab onContextChange={handleContext} />}
+        {tab === 'pro' && (
+          <div className="stack">
+            <div className="hero-bar">
+              <div>
+                <h1>Simple Pricing for Indian Sellers</h1>
+                <p>Start free with daily label sorting. Upgrade when you want profit clarity, RTO alerts, and AI listing tools.</p>
+              </div>
+            </div>
+
+            <div className="pricing-grid">
+              <div className="plan">
+                <div>
+                  <span className="pill neutral">Free Forever</span>
+                  <h2 style={{ margin: '10px 0 4px' }}>Starter</h2>
+                  <div className="plan-price">₹0 <span>/ month</span></div>
+                </div>
+                <ul>
+                  <li>Courier & SKU shipping label sorting (browser-side)</li>
+                  <li>4×6 thermal label auto-crop</li>
+                  <li>Daily SKU packing picklist CSV</li>
+                  <li>Sample Profit & RTO Analyzer preview</li>
+                </ul>
+                <button type="button" className="btn" onClick={() => setTab('labels')}>
+                  Use Free Tools
+                </button>
+              </div>
+
+              <div className="plan featured">
+                <div>
+                  <span className="pill good">Most Popular</span>
+                  <h2 style={{ margin: '10px 0 4px' }}>Seller Pro</h2>
+                  <div className="plan-price">₹249 <span>/ month</span></div>
+                </div>
+                <ul>
+                  <li>Unlimited Meesho Payment, RTO & Net Profit analysis</li>
+                  <li>Loss-making SKU alerts & missing payout flags</li>
+                  <li>Cloud-saved SKU cost sheet across devices (Dot ID)</li>
+                  <li>Ask Dobal AI profit & packing assistant</li>
+                  <li>Priority WhatsApp support</li>
+                </ul>
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => dotClient.signIn({ returnTo: window.location.href })}
+                >
+                  {dotSession ? 'Early Access — Razorpay UPI Coming Soon' : 'Sign in for Free Pro Trial'}
+                </button>
+              </div>
+
+              <div className="plan">
+                <div>
+                  <span className="pill warn">Bundle</span>
+                  <h2 style={{ margin: '10px 0 4px' }}>Growth Suite</h2>
+                  <div className="plan-price">₹399 <span>/ month</span></div>
+                </div>
+                <ul>
+                  <li>Everything in Seller Pro</li>
+                  <li>Meesho Bulk Listing Studio (Excel workbook + image hosting)</li>
+                  <li>AI SEO titles, keywords & bullet points via Dobal</li>
+                  <li>Multi-account seller profiles</li>
+                </ul>
+                <a
+                  className="btn"
+                  href="https://listing-studio.gonesharma033.workers.dev/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: 'none' }}
+                >
+                  Preview Listing Studio
+                </a>
+              </div>
+            </div>
+
+            <div className="notice">
+              All PDF sorting and Excel calculations run locally in your browser — your customer addresses, order volumes, and bank settlement numbers never touch our servers.
+            </div>
+          </div>
+        )}
+      </main>
+
+      <dot-ask-dobal app="dot-seller" title="Ask Dobal (Seller AI)" context={aiContext} />
+    </div>
+  );
+}
