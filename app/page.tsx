@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, Crown, PackageCheck } from 'lucide-react';
-import { defineAppSwitcher } from '@dot-workspace/app-switcher';
 import { defineAskDobal } from '@dot-workspace/ask-dobal';
 import { createDotIdClient, type DotSession } from '@dot-workspace/dot-id';
 import LabelSorterTab from '@/components/LabelSorterTab';
@@ -16,16 +15,13 @@ export default function DotSellerHome() {
     'User is on Dot Seller (Meesho Label Sorter & Profit/RTO Analyzer). No files uploaded yet.',
   );
   const [dotSession, setDotSession] = useState<DotSession | null>(null);
-  const [dotApps, setDotApps] = useState<string[]>([]);
 
   const dotClient = useMemo(() => createDotIdClient({ appId: 'dot-seller' }), []);
 
   useEffect(() => {
-    defineAppSwitcher();
     defineAskDobal();
     const sync = (s: DotSession | null) => {
       setDotSession(s);
-      setDotApps(s?.apps ?? []);
     };
     sync(dotClient.getSession());
     const unsub = dotClient.onAuthChange(sync);
@@ -96,7 +92,6 @@ export default function DotSellerHome() {
               Sign in with Dot ID
             </button>
           )}
-          <dot-app-switcher apps={dotApps.join(',')} />
         </div>
       </header>
 
