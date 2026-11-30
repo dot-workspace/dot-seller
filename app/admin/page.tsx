@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   CreditCard,
@@ -11,11 +11,9 @@ import {
   Moon,
   Percent,
   Plus,
-  Rocket,
   Search,
   Settings,
   Sun,
-  UserPlus,
   Users,
   Volume2,
   VolumeX,
@@ -47,33 +45,23 @@ interface Coupon {
   active: boolean;
 }
 
-const INDIAN_CITIES = [
-  { city: 'Jaipur', region: 'Rajasthan', lat: 26.9124, lng: 75.7873 },
-  { city: 'Surat', region: 'Gujarat', lat: 21.1702, lng: 72.8311 },
-  { city: 'New Delhi', region: 'Delhi', lat: 28.6139, lng: 77.209 },
-  { city: 'Mumbai', region: 'Maharashtra', lat: 19.076, lng: 72.8777 },
-  { city: 'Ahmedabad', region: 'Gujarat', lat: 23.0225, lng: 72.5714 },
-  { city: 'Bengaluru', region: 'Karnataka', lat: 12.9716, lng: 77.5946 },
-  { city: 'Indore', region: 'Madhya Pradesh', lat: 22.7196, lng: 75.8577 },
-  { city: 'Lucknow', region: 'Uttar Pradesh', lat: 26.8467, lng: 80.9462 },
-  { city: 'Kolkata', region: 'West Bengal', lat: 22.5726, lng: 88.3639 },
-  { city: 'Hyderabad', region: 'Telangana', lat: 17.385, lng: 78.4867 },
-];
+interface SellerRow {
+  user_id: string;
+  email: string;
+  city: string | null;
+  region: string | null;
+  lat: number | null;
+  lng: number | null;
+  plan: SellerProfile['plan'];
+  labels_sorted: number;
+  created_at: string;
+  last_seen_at: string;
+}
 
-const INITIAL_USERS: SellerProfile[] = [
-  { id: 'u1', name: 'Rajesh Textiles', email: 'rajesh.surat@gmail.com', city: 'Surat', region: 'Gujarat', lat: 21.1702, lng: 72.8311, plan: 'Seller Pro', mrr: 249, labelsSorted: 1420, online: true, joined: '2026-11-24', returning: true },
-  { id: 'u2', name: 'Jaipur Kurti Hub', email: 'jaipurkurti@gmail.com', city: 'Jaipur', region: 'Rajasthan', lat: 26.9124, lng: 75.7873, plan: 'Growth Suite', mrr: 399, labelsSorted: 2890, online: true, joined: '2026-11-22', returning: true },
-  { id: 'u3', name: 'Karan Mobile Covers', email: 'karan.covers@gmail.com', city: 'New Delhi', region: 'Delhi', lat: 28.6139, lng: 77.209, plan: 'Seller Pro', mrr: 249, labelsSorted: 980, online: true, joined: '2026-11-26', returning: true },
-  { id: 'u4', name: 'Asha Fashion Mart', email: 'ashafashion@gmail.com', city: 'Ahmedabad', region: 'Gujarat', lat: 23.0225, lng: 72.5714, plan: 'Starter', mrr: 0, labelsSorted: 210, online: true, joined: '2026-11-29', returning: false },
-  { id: 'u5', name: 'Vikram Gadgets', email: 'vikram.tech@gmail.com', city: 'Mumbai', region: 'Maharashtra', lat: 19.076, lng: 72.8777, plan: 'Starter', mrr: 0, labelsSorted: 145, online: false, joined: '2026-11-28', returning: false },
-  { id: 'u6', name: 'Shreeji Home Decor', email: 'shreeji.decor@gmail.com', city: 'Indore', region: 'Madhya Pradesh', lat: 22.7196, lng: 75.8577, plan: 'Seller Pro', mrr: 249, labelsSorted: 640, online: false, joined: '2026-11-25', returning: true },
-];
-
-const INITIAL_COUPONS: Coupon[] = [
-  { code: 'MEESHO50', discountInr: 50, uses: 14, active: true },
-  { code: 'LAUNCH100', discountInr: 100, uses: 6, active: true },
-  { code: 'DIWALI2026', discountInr: 75, uses: 0, active: false },
-];
+function adminHeaders() {
+  const token = window.sessionStorage.getItem(TOKEN_KEY);
+  return token ? { Authorization: `Bearer ${token}` } : undefined;
+}
 
 const WORKSPACE_APPS = [
   { id: 'dot-seller', name: 'Dot Seller', href: 'https://dotworkspace.vercel.app/dot-seller/admin' },
@@ -88,7 +76,7 @@ const TOKEN_KEY = 'dot_seller:admin_token:v1';
 
 export default function AdminDashboardPage() {
   const [authState, setAuthState] = useState<'checking' | 'locked' | 'unlocked'>('checking');
-  const [usingDefaultPwd, setUsingDefaultPwd] = useState(false);
+  const [adminUnconfigured, setAdminUnconfigured] = useState(false);
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
@@ -99,12 +87,15 @@ export default function AdminDashboardPage() {
   const [zoom, setZoom] = useState(1);
   const [search, setSearch] = useState('');
   const [planFilter, setPlanFilter] = useState<'ALL' | 'Starter' | 'Seller Pro' | 'Growth Suite'>('ALL');
-  const [users, setUsers] = useState<SellerProfile[]>(INITIAL_USERS);
-  const [coupons, setCoupons] = useState<Coupon[]>(INITIAL_COUPONS);
+  const [users, setUsers] = useState<SellerProfile[]>([]);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [newCode, setNewCode] = useState('');
   const [newDiscount, setNewDiscount] = useState(50);
-  const [sessionsCount, setSessionsCount] = useState(24);
-  const [viewingPricing, setViewingPricing] = useState(3);
+  const [dataError, setDataError] = useState('');
+  const [revision, setRevision] = useState(0);
+  const latestEvent = useRef<number | null>(null);
+  const soundEnabled = useRef(soundOn);
+  soundEnabled.current = soundOn;
   const [astronautEvent, setAstronautEvent] = useState<AstronautEvent | null>(null);
   const [focusTarget, setFocusTarget] = useState<{ lat: number; lng: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -117,8 +108,8 @@ export default function AdminDashboardPage() {
       cache: 'no-store',
     })
       .then((r) => r.json())
-      .then((d: { authenticated?: boolean; usingDefaultPassword?: boolean }) => {
-        setUsingDefaultPwd(Boolean(d.usingDefaultPassword));
+      .then((d: { authenticated?: boolean; configured?: boolean }) => {
+        setAdminUnconfigured(d.configured === false);
         setAuthState(d.authenticated ? 'unlocked' : 'locked');
       })
       .catch(() => setAuthState('locked'));
@@ -155,133 +146,108 @@ export default function AdminDashboardPage() {
     setAuthState('locked');
   }
 
-  // Poll live Vercel geolocation pings
   useEffect(() => {
-    if (authState !== 'unlocked') return;
+    if (authState !== 'unlocked') {
+      latestEvent.current = null;
+      return;
+    }
     let active = true;
-    const poll = async () => {
+    let pending = false;
+    async function poll() {
+      if (pending) return;
+      pending = true;
       try {
-        const res = await fetch('/api/track', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = (await res.json()) as {
-          events?: { id: string; city: string; region: string; lat: number; lng: number; ts: number }[];
+        const response = await fetch('/api/admin/sellers', { headers: adminHeaders(), cache: 'no-store' });
+        if (!active) return;
+        if (response.status === 401) {
+          setAuthState('locked');
+          return;
+        }
+        if (!response.ok) throw new Error('Seller database unavailable.');
+        const data = await response.json() as {
+          users: SellerRow[];
+          coupons: { code: string; discount_inr: number; active: boolean }[];
+          events: { id: number; user_id: string; event_type: string }[];
         };
-        if (!active || !data.events?.length) return;
-        setUsers((prev) => {
-          const existing = new Set(prev.map((u) => u.id));
-          const added: SellerProfile[] = [];
-          for (const ev of data.events!) {
-            if (existing.has(ev.id)) continue;
-            added.push({
-              id: ev.id,
-              name: `Live Seller (${ev.city})`,
-              email: 'guest@dot-seller',
-              city: ev.city,
-              region: ev.region,
-              lat: ev.lat,
-              lng: ev.lng,
-              plan: 'Starter',
-              mrr: 0,
-              labelsSorted: 0,
-              online: true,
-              joined: new Date(ev.ts).toISOString().slice(0, 10),
-              returning: false,
-            });
-          }
-          return added.length ? [...added, ...prev] : prev;
-        });
+        if (!active) return;
+        const sellers = data.users.map((user) => ({
+          id: user.user_id, name: user.email.split('@')[0], email: user.email,
+          city: user.city ?? 'Unknown city', region: user.region ?? 'Unknown region',
+          lat: user.lat ?? NaN, lng: user.lng ?? NaN, plan: user.plan,
+          mrr: user.plan === 'Seller Pro' ? 249 : 0, labelsSorted: user.labels_sorted,
+          online: Date.now() - Date.parse(user.last_seen_at) < 30 * 60_000,
+          joined: user.created_at.slice(0, 10), returning: user.last_seen_at !== user.created_at,
+        }));
+        setUsers(sellers);
+        setCoupons(data.coupons.map((coupon) => ({
+          code: coupon.code, discountInr: coupon.discount_inr, active: coupon.active, uses: 0,
+        })));
+        setDataError('');
+        const previous = latestEvent.current;
+        latestEvent.current = data.events[0]?.id ?? previous ?? 0;
+        if (previous === null) return;
+        const newEvents = data.events.filter((event) => event.id > previous);
+        const event = newEvents.find((item) => item.event_type === 'pro_granted') ?? newEvents[0];
+        const seller = sellers.find((item) => item.id === event?.user_id);
+        if (!seller) return;
+        const positioned = Number.isFinite(seller.lat) && Number.isFinite(seller.lng);
+        if (positioned) setFocusTarget({ lat: seller.lat, lng: seller.lng });
+        if (event.event_type === 'pro_granted') {
+          if (positioned) setAstronautEvent({
+            id: event.id, lat: seller.lat, lng: seller.lng, city: seller.city,
+            amount: 'Pro granted', plan: 'Seller Pro',
+          });
+          if (soundEnabled.current) playPurchaseSound();
+        } else if (soundEnabled.current) playVisitorPing();
       } catch {
-        // ignore
+        if (active) setDataError('Could not load seller data.');
+      } finally {
+        pending = false;
       }
-    };
-    poll();
-    const t = setInterval(poll, 12000);
-    return () => { active = false; clearInterval(t); };
-  }, [authState]);
+    }
+    void poll();
+    const timer = setInterval(poll, 12000);
+    return () => { active = false; clearInterval(timer); };
+  }, [authState, revision]);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 4200);
-  };
-
-  function simulateVisitor() {
-    const loc = INDIAN_CITIES[Math.floor(Math.random() * INDIAN_CITIES.length)];
-    const next: SellerProfile = {
-      id: `vis-${Date.now()}`,
-      name: `New Seller (${loc.city})`,
-      email: `seller.${loc.city.toLowerCase().replace(/\s+/g, '')}@gmail.com`,
-      city: loc.city,
-      region: loc.region,
-      lat: loc.lat,
-      lng: loc.lng,
-      plan: 'Starter',
-      mrr: 0,
-      labelsSorted: 0,
-      online: true,
-      joined: new Date().toISOString().slice(0, 10),
-      returning: false,
-    };
-    setUsers((prev) => [next, ...prev]);
-    setSessionsCount((c) => c + 1);
-    setViewingPricing((c) => c + 1);
-    setFocusTarget({ lat: loc.lat, lng: loc.lng });
-    if (soundOn) playVisitorPing();
-    showToast(`🌐 New visitor live from ${loc.city}, ${loc.region}`);
-  }
-
-  function simulatePurchase() {
-    const loc = INDIAN_CITIES[Math.floor(Math.random() * INDIAN_CITIES.length)];
-    const isGrowth = Math.random() > 0.6;
-    const plan = isGrowth ? 'Growth Suite' : 'Seller Pro';
-    const mrr = isGrowth ? 399 : 249;
-    const buyer: SellerProfile = {
-      id: `pro-${Date.now()}`,
-      name: `${loc.city} Enterprise`,
-      email: `owner.${loc.city.toLowerCase().replace(/\s+/g, '')}@gmail.com`,
-      city: loc.city,
-      region: loc.region,
-      lat: loc.lat,
-      lng: loc.lng,
-      plan,
-      mrr,
-      labelsSorted: 50,
-      online: true,
-      joined: new Date().toISOString().slice(0, 10),
-      returning: false,
-    };
-    setUsers((prev) => [buyer, ...prev]);
-    setSessionsCount((c) => c + 1);
-    setSection('live');
-    setAstronautEvent({ id: Date.now(), lat: loc.lat, lng: loc.lng, city: loc.city, amount: `₹${mrr}`, plan });
-    if (soundOn) playPurchaseSound();
-    showToast(`🧑‍🚀 New ${plan} Purchase (₹${mrr}) from ${loc.city}, ${loc.region}!`);
+  async function updateSeller(body: Record<string, unknown>): Promise<boolean> {
+    try {
+      const response = await fetch('/api/admin/sellers', {
+        method: 'POST',
+        headers: { ...adminHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error || 'Update failed.');
+      }
+      setRevision((current) => current + 1);
+      return true;
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : 'Update failed.');
+      return false;
+    }
   }
 
   function toggleUserPlan(userId: string) {
-    setUsers((prev) =>
-      prev.map((u) => {
-        if (u.id !== userId) return u;
-        if (u.mrr > 0) return { ...u, plan: 'Starter', mrr: 0 };
-        return { ...u, plan: 'Seller Pro', mrr: 249 };
-      }),
-    );
+    const user = users.find((item) => item.id === userId);
+    if (user) void updateSeller({ action: 'plan', id: userId, grant: user.plan === 'Starter' });
   }
 
-  function addCoupon(e: FormEvent) {
+  async function addCoupon(e: FormEvent) {
     e.preventDefault();
-    const clean = newCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!clean) return;
-    setCoupons((prev) => [{ code: clean, discountInr: Math.max(10, newDiscount), uses: 0, active: true }, ...prev]);
-    setNewCode('');
+    const code = newCode.trim().toUpperCase();
+    if (await updateSeller({ action: 'coupon-create', code, discount: newDiscount })) setNewCode('');
   }
 
   const stats = useMemo(() => {
     const onlineUsers = users.filter((u) => u.online);
     const paidUsers = users.filter((u) => u.mrr > 0);
-    const totalSales = paidUsers.reduce((s, u) => s + u.mrr, 0);
+    const totalPlanValue = paidUsers.reduce((s, u) => s + u.mrr, 0);
     const totalLabels = users.reduce((s, u) => s + u.labelsSorted, 0);
     const locMap = new Map<string, { label: string; count: number; lat: number; lng: number }>();
     for (const u of users) {
+      if (!Number.isFinite(u.lat) || !Number.isFinite(u.lng)) continue;
       const key = `${u.region} · ${u.city}`;
       const cur = locMap.get(key) ?? { label: `India · ${u.region} · ${u.city}`, count: 0, lat: u.lat, lng: u.lng };
       cur.count += 1;
@@ -292,7 +258,7 @@ export default function AdminDashboardPage() {
     const convRate = users.length ? ((paidUsers.length / users.length) * 100).toFixed(1) : '0.0';
     return {
       visitorsNow: onlineUsers.length,
-      totalSales,
+      totalPlanValue,
       paidOrders: paidUsers.length,
       totalLabels,
       locations,
@@ -306,7 +272,7 @@ export default function AdminDashboardPage() {
   const pins: GlobePin[] = useMemo(
     () =>
       users
-        .filter((u) => u.online || u.mrr > 0)
+        .filter((u) => (u.online || u.mrr > 0) && Number.isFinite(u.lat) && Number.isFinite(u.lng))
         .map((u) => ({
           id: u.id,
           city: u.city,
@@ -382,9 +348,9 @@ export default function AdminDashboardPage() {
           </form>
 
           {authError && <p style={{ color: '#fca5a5', fontSize: 13, marginTop: 12 }}>{authError}</p>}
-          {usingDefaultPwd && (
+          {adminUnconfigured && (
             <p style={{ color: '#fde68a', fontSize: 12, marginTop: 14, lineHeight: 1.5 }}>
-              Tip: Set <code>ADMIN_PASSWORD</code> in Vercel → Dot Seller → Environment Variables to replace the default password.
+              Set <code>ADMIN_PASSWORD</code> in the Dot Seller Vercel environment to enable admin login.
             </p>
           )}
         </div>
@@ -409,7 +375,7 @@ export default function AdminDashboardPage() {
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              const hit = INDIAN_CITIES.find((c) => c.city.toLowerCase().includes(e.target.value.toLowerCase()));
+              const hit = users.find((seller) => Number.isFinite(seller.lat) && Number.isFinite(seller.lng) && seller.city.toLowerCase().includes(e.target.value.toLowerCase()));
               if (e.target.value.length >= 3 && hit) setFocusTarget({ lat: hit.lat, lng: hit.lng });
             }}
           />
@@ -482,13 +448,8 @@ export default function AdminDashboardPage() {
             )}
           </div>
 
+          {dataError && <p role="alert">{dataError}</p>}
           <div className="topbar-controls">
-            <button type="button" className="a-btn" onClick={simulateVisitor} title="Simulate new live visitor">
-              <UserPlus size={14} /> Visitor
-            </button>
-            <button type="button" className="a-btn accent" onClick={simulatePurchase} title="Trigger Astronaut + Purchase Sound">
-              <Rocket size={14} /> Test Purchase
-            </button>
             <button type="button" className="a-btn" onClick={() => setSoundOn((s) => !s)} aria-label="Toggle sound">
               {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
             </button>
@@ -503,22 +464,22 @@ export default function AdminDashboardPage() {
             <aside className="live-sidebar">
               <div className="kpi-2x2">
                 <div className="a-card">
-                  <div className="kpi-title">Visitors right now</div>
+                  <div className="kpi-title">Sellers active in last 30 min</div>
                   <div className="kpi-number">{stats.visitorsNow}</div>
                 </div>
                 <div className="a-card">
-                  <div className="kpi-title">Total sales</div>
-                  <div className="kpi-number">₹{stats.totalSales.toLocaleString('en-IN')}</div>
+                  <div className="kpi-title">Pro plan value / month</div>
+                  <div className="kpi-number">₹{stats.totalPlanValue.toLocaleString('en-IN')}</div>
                 </div>
                 <div className="a-card">
-                  <div className="kpi-title">Sessions</div>
+                  <div className="kpi-title">Active sellers</div>
                   <div className="kpi-number">
-                    {sessionsCount}
-                    <span className="kpi-trend">↗ 142%</span>
+                    {stats.visitorsNow}
+
                   </div>
                 </div>
                 <div className="a-card">
-                  <div className="kpi-title">Orders</div>
+                  <div className="kpi-title">Pro sellers</div>
                   <div className="kpi-number">{stats.paidOrders}</div>
                 </div>
               </div>
@@ -532,17 +493,17 @@ export default function AdminDashboardPage() {
                   </div>
                   <div className="behavior-col">
                     <div className="behavior-label">Viewing Pro</div>
-                    <div className="behavior-val">{viewingPricing}</div>
+                    <div className="behavior-val">—</div>
                   </div>
                   <div className="behavior-col">
-                    <div className="behavior-label">Purchased</div>
+                    <div className="behavior-label">Pro granted</div>
                     <div className="behavior-val">{stats.paidOrders}</div>
                   </div>
                 </div>
               </div>
 
               <div className="a-card">
-                <div className="kpi-title">Sessions by location</div>
+                <div className="kpi-title">Sellers by location</div>
                 {stats.locations.slice(0, 6).map((loc) => (
                   <div
                     key={loc.label}
@@ -587,7 +548,7 @@ export default function AdminDashboardPage() {
                   <span className="legend-dot" style={{ background: '#8b5cf6' }} /> Orders
                 </span>
                 <span className="legend-pill">
-                  <span className="legend-dot" style={{ background: '#0ea5e9' }} /> Visitors right now
+                  <span className="legend-dot" style={{ background: '#0ea5e9' }} /> Sellers active in last 30 min
                 </span>
               </div>
               <div className="globe-zoom">
@@ -602,9 +563,9 @@ export default function AdminDashboardPage() {
           <main className="page-pad">
             <div className="kpi-4">
               <div className="a-card">
-                <div className="kpi-title">Monthly Revenue (MRR)</div>
-                <div className="kpi-number">₹{stats.totalSales.toLocaleString('en-IN')}</div>
-                <div className="kpi-sub">{stats.paidOrders} active paid plans</div>
+                <div className="kpi-title">Pro plan value / month</div>
+                <div className="kpi-number">₹{stats.totalPlanValue.toLocaleString('en-IN')}</div>
+                <div className="kpi-sub">{stats.paidOrders} active Pro grants</div>
               </div>
               <div className="a-card">
                 <div className="kpi-title">Total Registered Sellers</div>
@@ -617,7 +578,7 @@ export default function AdminDashboardPage() {
                 <div className="kpi-sub">100% browser-side (₹0 compute cost)</div>
               </div>
               <div className="a-card">
-                <div className="kpi-title">Free → Pro Conversion</div>
+                <div className="kpi-title">Sellers with Pro</div>
                 <div className="kpi-number">{stats.convRate}%</div>
                 <div className="kpi-sub">Target benchmark: 8–15%</div>
               </div>
@@ -643,9 +604,6 @@ export default function AdminDashboardPage() {
               <div className="a-card">
                 <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Quick Owner Actions</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <button type="button" className="a-btn accent" onClick={simulatePurchase}>
-                    <Rocket size={15} /> Test Live Globe Astronaut + Purchase Sound
-                  </button>
                   <button type="button" className="a-btn" onClick={() => setSection('users')}>
                     <Users size={15} /> Manage Sellers & Grant Manual Pro (WhatsApp UPI)
                   </button>
@@ -661,14 +619,14 @@ export default function AdminDashboardPage() {
         {section === 'orders' && (
           <main className="page-pad">
             <div className="kpi-4">
-              <div className="a-card"><div className="kpi-title">Total MRR</div><div className="kpi-number">₹{stats.totalSales.toLocaleString('en-IN')}</div></div>
+              <div className="a-card"><div className="kpi-title">Pro plan value / month</div><div className="kpi-number">₹{stats.totalPlanValue.toLocaleString('en-IN')}</div></div>
               <div className="a-card"><div className="kpi-title">Seller Pro (₹249)</div><div className="kpi-number">{users.filter((u) => u.plan === 'Seller Pro').length}</div></div>
               <div className="a-card"><div className="kpi-title">Growth Suite (₹399)</div><div className="kpi-number">{users.filter((u) => u.plan === 'Growth Suite').length}</div></div>
               <div className="a-card"><div className="kpi-title">Free Starter</div><div className="kpi-number">{users.filter((u) => u.plan === 'Starter').length}</div></div>
             </div>
 
             <div className="a-card" style={{ overflowX: 'auto' }}>
-              <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Paid Plan Orders</h3>
+              <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Active Pro grants</h3>
               <table className="admin-table">
                 <thead><tr><th>Seller</th><th>Location</th><th>Plan</th><th>Amount</th><th>Date</th><th>Action</th></tr></thead>
                 <tbody>
@@ -763,8 +721,8 @@ export default function AdminDashboardPage() {
                   <tbody>
                     <tr><td>Label Sorter Server Cost</td><td><strong>₹0 / month</strong> (100% browser)</td></tr>
                     <tr><td>Profit Analyzer Server Cost</td><td><strong>₹0 / month</strong> (100% browser)</td></tr>
-                    <tr><td>Free → Pro Conversion</td><td><strong>{stats.convRate}%</strong></td></tr>
-                    <tr><td>Avg Revenue Per Paid Seller</td><td><strong>₹{stats.paidOrders ? Math.round(stats.totalSales / stats.paidOrders) : 0}/mo</strong></td></tr>
+                    <tr><td>Sellers with Pro</td><td><strong>{stats.convRate}%</strong></td></tr>
+                    <tr><td>Average assigned Pro plan value</td><td><strong>₹{stats.paidOrders ? Math.round(stats.totalPlanValue / stats.paidOrders) : 0}/mo</strong></td></tr>
                   </tbody>
                 </table>
               </div>
@@ -797,7 +755,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           className="a-btn"
-                          onClick={() => setCoupons((prev) => prev.map((x) => (x.code === c.code ? { ...x, active: !x.active } : x)))}
+                          onClick={() => void updateSeller({ action: 'coupon-toggle', code: c.code, active: !c.active })}
                         >
                           {c.active ? 'Pause' : 'Activate'}
                         </button>
@@ -816,8 +774,8 @@ export default function AdminDashboardPage() {
               <h3 style={{ margin: 0, fontSize: 15 }}>Admin Security & Connections</h3>
               <p style={{ margin: 0, fontSize: 13.5, color: 'var(--a-muted)' }}>
                 Password status:{' '}
-                <strong style={{ color: usingDefaultPwd ? '#d97706' : 'var(--a-green)' }}>
-                  {usingDefaultPwd ? 'Using default password — set ADMIN_PASSWORD in Vercel Env Vars!' : 'Custom ADMIN_PASSWORD active ✓'}
+                <strong style={{ color: adminUnconfigured ? '#d97706' : 'var(--a-green)' }}>
+                  {adminUnconfigured ? 'Admin login is not configured' : 'Custom ADMIN_PASSWORD active ✓'}
                 </strong>
               </p>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
