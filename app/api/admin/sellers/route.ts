@@ -23,7 +23,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (!req.headers.get('authorization')?.startsWith('Bearer ') || !isAdminRequest(req)) return error('Unauthorized.', 401);
+  const bearer = req.headers.get('authorization')?.startsWith('Bearer ');
+  const sameOrigin = req.headers.get('origin') === new URL(req.url).origin;
+  if ((!bearer && !sameOrigin) || !isAdminRequest(req)) return error('Unauthorized.', 401);
   const body = await req.json().catch(() => null);
   try {
     if (body?.action === 'plan' && typeof body.id === 'string' && UUID.test(body.id) && typeof body.grant === 'boolean') {
