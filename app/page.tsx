@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, Crown, Moon, PackageCheck, ShieldCheck, Sun } from 'lucide-react';
+import { BarChart3, Crown, Menu, Moon, PackageCheck, ShieldCheck, Sun, X } from 'lucide-react';
 import { defineAskDobal } from '@dot-workspace/ask-dobal';
 import { createDotIdClient, type DotSession } from '@dot-workspace/dot-id';
 import LabelSorterTab from '@/components/LabelSorterTab';
@@ -31,6 +31,7 @@ const HERO_COPY: Record<Tab, { kicker: string; title: string; sub: string }> = {
 
 export default function DotSellerHome() {
   const [tab, setTab] = useState<Tab>('labels');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [aiContext, setAiContext] = useState(
     'User is on Dot Seller (Meesho Label Sorter & Profit/RTO Analyzer). No files uploaded yet.',
@@ -80,8 +81,13 @@ export default function DotSellerHome() {
   const handleContext = useCallback((txt: string) => setAiContext(txt), []);
   const switchTab = useCallback((next: Tab) => {
     setTab(next);
+    setMenuOpen(false);
     if (typeof window !== 'undefined') window.scrollTo(0, 0);
   }, []);
+
+  const goHome = useCallback(() => {
+    switchTab('labels');
+  }, [switchTab]);
 
   function signInForCheckout() {
     const returnTo = new URL(window.location.href);
@@ -95,9 +101,19 @@ export default function DotSellerHome() {
     <div className="app-layout">
       {/* Mobile Top Bar */}
       <header className="mobile-bar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-          <img src="/favicon.svg" alt="Dot Seller" width={26} height={26} />
-          <strong style={{ fontSize: 16 }}>dot seller</strong>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Open menu"
+            onClick={() => setMenuOpen(true)}
+          >
+            <Menu size={20} />
+          </button>
+          <button type="button" className="mobile-brand-btn" onClick={goHome} aria-label="Dot Seller Home">
+            <img src="/favicon.svg" alt="Dot Seller" width={26} height={26} />
+            <strong style={{ fontSize: 16 }}>dot seller</strong>
+          </button>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           {dotSession ? (
@@ -119,14 +135,26 @@ export default function DotSellerHome() {
         </div>
       </header>
 
+      {menuOpen && <div className="drawer-backdrop" onClick={() => setMenuOpen(false)} />}
+
       {/* Evolve-Inspired Calm Frosted Left Sidebar */}
-      <aside className="sidebar">
-        <div className="brand-badge-row">
-          <img src="/favicon.svg" alt="Dot Seller" width={36} height={36} />
-          <div>
-            <div className="brand-name">dot seller</div>
-            <div className="brand-sub">meesho toolkit</div>
-          </div>
+      <aside className={`sidebar${menuOpen ? ' open' : ''}`}>
+        <div className="sidebar-head">
+          <button type="button" className="brand-badge-row" onClick={goHome} aria-label="Dot Seller Home">
+            <img src="/favicon.svg" alt="Dot Seller" width={36} height={36} />
+            <div>
+              <div className="brand-name">dot seller</div>
+              <div className="brand-sub">meesho toolkit</div>
+            </div>
+          </button>
+          <button
+            type="button"
+            className="icon-btn drawer-close"
+            aria-label="Close menu"
+            onClick={() => setMenuOpen(false)}
+          >
+            <X size={19} />
+          </button>
         </div>
 
         <nav className="nav-group" aria-label="Seller tools">
@@ -284,19 +312,6 @@ export default function DotSellerHome() {
           </div>
         )}
       </main>
-
-      {/* Mobile Bottom Navigation */}
-      <nav className="mobile-tabs" aria-label="Mobile navigation">
-        <button type="button" className={tab === 'labels' ? 'active' : ''} onClick={() => switchTab('labels')}>
-          <PackageCheck size={17} /> Labels
-        </button>
-        <button type="button" className={tab === 'profit' ? 'active' : ''} onClick={() => switchTab('profit')}>
-          <BarChart3 size={17} /> Profit
-        </button>
-        <button type="button" className={tab === 'pro' ? 'active' : ''} onClick={() => switchTab('pro')}>
-          <Crown size={17} /> Pro
-        </button>
-      </nav>
 
       <dot-ask-dobal app="dot-seller" title="Ask Dobal (Seller AI)" context={aiContext} />
     </div>
