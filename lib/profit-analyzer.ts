@@ -71,7 +71,28 @@ const SETTLE_PATTERNS = [
 const ORDER_PATTERNS = [/sub\s*order/i, /order\s*id/i, /order\s*no/i];
 const SHIP_PATTERNS = [/return\s*shipping/i, /shipping\s*charge/i, /recovery/i];
 
-export async function parseMeeshoExcel(file: File): Promise<RawOrderRow[]> {
+export interface SettlementColumns {
+  sku: number;
+  settlement: number;
+}
+
+export class SettlementMappingRequired extends Error {
+  readonly headers: string[];
+  readonly headerRow: number;
+  readonly suggested: SettlementColumns;
+
+  constructor(headers: string[], headerRow: number, suggested: SettlementColumns) {
+    super('Select the SKU and settlement columns to continue.');
+    this.headers = headers;
+    this.headerRow = headerRow;
+    this.suggested = suggested;
+  }
+}
+
+export async function parseMeeshoExcel(
+  file: File,
+  mapping?: SettlementColumns & { headerRow: number },
+): Promise<RawOrderRow[]> {
   const buf = await file.arrayBuffer();
   const wb = XLSX.read(buf, { type: 'array' });
 
@@ -83,10 +104,10 @@ export async function parseMeeshoExcel(file: File): Promise<RawOrderRow[]> {
   if (!matrix.length) return [];
 
   // Scan top 15 rows to locate the real header row (Meesho sheets often have title/blank rows on row 1-2)
-  let headerRowIdx = 0;
+  let headerRowIdx = mapping?.headerRow ?? 0;
   let bestScore = -1;
   const scanLimit = Math.min(15, matrix.length);
-  for (let r = 0; r < scanLimit; r++) {
+  for (let r = 0; !mapping && r < scanLimit; r++) {
     const rowHeaders = (matrix[r] ?? []).map((cell) => String(cell ?? '').replace(/\s+/g, ' ').trim());
     const hasSku = pickIndex(rowHeaders, SKU_PATTERNS) !== -1;
     const hasSettle = pickIndex(rowHeaders, SETTLE_PATTERNS) !== -1;
@@ -100,17 +121,14 @@ export async function parseMeeshoExcel(file: File): Promise<RawOrderRow[]> {
   }
 
   const headers = (matrix[headerRowIdx] ?? []).map((cell) => String(cell ?? '').replace(/\s+/g, ' ').trim());
-  const skuIdx = pickIndex(headers, SKU_PATTERNS);
+  const skuIdx = mapping?.sku ?? pickIndex(headers, SKU_PATTERNS);
   const statusIdx = pickIndex(headers, STATUS_PATTERNS);
-  const settleIdx = pickIndex(headers, SETTLE_PATTERNS);
+  const settleIdx = mapping?.settlement ?? pickIndex(headers, SETTLE_PATTERNS);
   const orderIdx = pickIndex(headers, ORDER_PATTERNS);
   const shipIdx = pickIndex(headers, SHIP_PATTERNS);
 
-  if (skuIdx === -1 || settleIdx === -1) {
-    const nonEmpty = headers.filter(Boolean).slice(0, 8);
-    throw new Error(
-      `Could not find SKU or Settlement columns. Found columns: ${nonEmpty.join(', ') || '(none)'}`,
-    );
+  if (!headers[skuIdx] || !headers[settleIdx] || skuIdx === settleIdx) {
+    throw new SettlementMappingRequired(headers, headerRowIdx, { sku: skuIdx, settlement: settleIdx });
   }
 
   const dataRows = matrix.slice(headerRowIdx + 1);

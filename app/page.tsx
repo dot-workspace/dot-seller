@@ -111,7 +111,7 @@ export default function DotSellerHome() {
 
       <main className="container">
         {tab === 'labels' && <LabelSorterTab onContextChange={handleContext} onLabelsSorted={recordActivity} />}
-        {tab === 'profit' && <ProfitAnalyzerTab onContextChange={handleContext} />}
+        {tab === 'profit' && <ProfitAnalyzerTab key={dotSession?.user.id ?? 'guest'} accessToken={dotSession?.accessToken} onContextChange={handleContext} />}
         {tab === 'pro' && (
           <div className="stack">
             <div className="hero-bar">
@@ -186,7 +186,7 @@ export default function DotSellerHome() {
             </div>
 
             <div className="notice">
-              All PDF sorting and Excel calculations run locally in your browser — your customer addresses, order volumes, and bank settlement numbers never touch our servers.
+              All PDF sorting and Excel calculations run locally in your browser — Uploaded files and settlement calculations stay in your browser. Seller Pro sync stores only SKU identifiers and unit costs.
             </div>
           </div>
         )}
