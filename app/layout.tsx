@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     'Sort Meesho shipping labels by courier & SKU, crop 4x6 thermal labels, generate packing picklists, and analyze Meesho payment & RTO profit — 100% private in your browser.',
   icons: {
-    icon: 'https://dotworkspace.vercel.app/assets/dot-workspace-icon.svg',
+    icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
   },
 };
 

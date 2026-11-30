@@ -40,10 +40,10 @@ export default function DotSellerHome() {
       <header className="topbar">
         <div className="brand">
           <img
-            src="https://dotworkspace.vercel.app/assets/dot-workspace-icon.svg"
+            src="/favicon.svg"
             alt="Dot Seller"
-            width={38}
-            height={20}
+            width={28}
+            height={28}
           />
           <span>Dot Seller</span>
           <span className="brand-badge">Meesho Toolkit</span>
