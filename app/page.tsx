@@ -6,6 +6,8 @@ import { defineAskDobal } from '@dot-workspace/ask-dobal';
 import { createDotIdClient, type DotSession } from '@dot-workspace/dot-id';
 import LabelSorterTab from '@/components/LabelSorterTab';
 import ProfitAnalyzerTab from '@/components/ProfitAnalyzerTab';
+import ProCheckout from '@/components/ProCheckout';
+import { PRO_MONTHLY_INR } from '@/lib/pro-checkout';
 
 type Tab = 'labels' | 'profit' | 'pro';
 
@@ -20,6 +22,7 @@ export default function DotSellerHome() {
 
   useEffect(() => {
     defineAskDobal();
+    if (new URLSearchParams(window.location.search).get('tab') === 'pro') setTab('pro');
     const sync = (s: DotSession | null) => {
       setDotSession(s);
     };
@@ -48,6 +51,12 @@ export default function DotSellerHome() {
     setTab(next);
     if (typeof window !== 'undefined') window.scrollTo(0, 0);
   }, []);
+
+  function signInForCheckout() {
+    const returnTo = new URL(window.location.href);
+    returnTo.searchParams.set('tab', 'pro');
+    dotClient.signIn({ returnTo: returnTo.href });
+  }
 
   return (
     <div className="shell">
@@ -143,7 +152,7 @@ export default function DotSellerHome() {
                 <div>
                   <span className="pill good">Most Popular</span>
                   <h2 style={{ margin: '10px 0 4px' }}>Seller Pro</h2>
-                  <div className="plan-price">₹249 <span>/ month</span></div>
+                  <div className="plan-price">₹{PRO_MONTHLY_INR} <span>/ month</span></div>
                 </div>
                 <ul>
                   <li>Unlimited Meesho Payment, RTO & Net Profit analysis</li>
@@ -152,13 +161,7 @@ export default function DotSellerHome() {
                   <li>Ask Dobal AI profit & packing assistant</li>
                   <li>Priority WhatsApp support</li>
                 </ul>
-                <button
-                  type="button"
-                  className="btn primary"
-                  onClick={() => dotClient.signIn({ returnTo: window.location.href })}
-                >
-                  {dotSession ? 'Early Access — Razorpay UPI Coming Soon' : 'Sign in for Free Pro Trial'}
-                </button>
+                <ProCheckout key={dotSession?.user.id ?? 'guest'} accessToken={dotSession?.accessToken} onSignIn={signInForCheckout} />
               </div>
 
               <div className="plan">
@@ -186,7 +189,7 @@ export default function DotSellerHome() {
             </div>
 
             <div className="notice">
-              All PDF sorting and Excel calculations run locally in your browser — Uploaded files and settlement calculations stay in your browser. Seller Pro sync stores only SKU identifiers and unit costs.
+              Uploaded files and settlement calculations stay in your browser. Seller Pro sync stores only SKU identifiers and unit costs.
             </div>
           </div>
         )}
