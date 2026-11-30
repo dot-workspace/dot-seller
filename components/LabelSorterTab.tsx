@@ -1,12 +1,14 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Download, FileText, Scissors, Upload } from 'lucide-react';
+import { Archive, Download, FileText, Grid2x2, Scissors, Upload } from 'lucide-react';
 import {
+  buildCourierZip,
   buildSortedPdf,
   parseLabelPdfs,
   picklistToCsv,
   type LabelSummary,
+  type PageLayout,
   type SortMode,
 } from '@/lib/label-sorter';
 
@@ -31,6 +33,7 @@ export default function LabelSorterTab({
   const [error, setError] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('courier-sku');
   const [thermalCrop, setThermalCrop] = useState(true);
+  const [layout, setLayout] = useState<PageLayout>('single');
   const [summary, setSummary] = useState<LabelSummary | null>(null);
   const [buffers, setBuffers] = useState<ArrayBuffer[]>([]);
 
@@ -69,18 +72,36 @@ export default function LabelSorterTab({
   async function downloadSortedPdf() {
     if (!summary || !buffers.length) return;
     setBusy(true);
-    setProgress('Building sorted PDF…');
+    setProgress(layout === 'a4-4up' ? 'Building 4-per-A4 sheet PDF…' : 'Building sorted PDF…');
     try {
-      const bytes = await buildSortedPdf(buffers, summary.labels, sortMode, thermalCrop);
+      const bytes = await buildSortedPdf(buffers, summary.labels, sortMode, thermalCrop, layout);
       const copy = new Uint8Array(bytes.length);
       copy.set(bytes);
       const stamp = new Date().toISOString().slice(0, 10);
+      const layoutTag = layout === 'a4-4up' ? '-A4-4up' : '';
       triggerDownload(
         new Blob([copy], { type: 'application/pdf' }),
-        `dot-seller-labels-${sortMode}-${stamp}.pdf`,
+        `dot-seller-labels-${sortMode}${layoutTag}-${stamp}.pdf`,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not build sorted PDF.');
+    } finally {
+      setBusy(false);
+      setProgress('');
+    }
+  }
+
+  async function downloadCourierZip() {
+    if (!summary || !buffers.length) return;
+    setBusy(true);
+    setProgress('Creating separate PDF per courier (ZIP)…');
+    try {
+      const zipBlob = await buildCourierZip(buffers, summary, sortMode, thermalCrop, layout);
+      const stamp = new Date().toISOString().slice(0, 10);
+      const layoutTag = layout === 'a4-4up' ? '-A4-4up' : '';
+      triggerDownload(zipBlob, `dot-seller-by-courier${layoutTag}-${stamp}.zip`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not build courier ZIP.');
     } finally {
       setBusy(false);
       setProgress('');
@@ -99,7 +120,7 @@ export default function LabelSorterTab({
       <div className="hero-bar">
         <div>
           <h1>Meesho Label Sorter & SKU Picklist</h1>
-          <p>Sort labels by courier & SKU, crop 4×6 thermal sheets, and export your packing picklist — 100% private on your device.</p>
+          <p>Sort labels by courier & SKU, crop 4×6 thermal or print 4-per-A4, and export a single PDF or separate PDF per courier (ZIP).</p>
         </div>
       </div>
 
@@ -125,15 +146,27 @@ export default function LabelSorterTab({
 
         <div className="controls">
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 500 }}>
-            Sort order:
+            Sort:
             <select
               className="select"
               value={sortMode}
               onChange={(e) => setSortMode(e.target.value as SortMode)}
             >
-              <option value="courier-sku">Courier → SKU (Best for Dispatch)</option>
-              <option value="sku">SKU Only (Best for Packing)</option>
+              <option value="courier-sku">Courier → SKU (Dispatch)</option>
+              <option value="sku">SKU Only (Packing)</option>
               <option value="courier">Courier Only</option>
+            </select>
+          </label>
+
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 500 }}>
+            <Grid2x2 size={15} /> Print layout:
+            <select
+              className="select"
+              value={layout}
+              onChange={(e) => setLayout(e.target.value as PageLayout)}
+            >
+              <option value="single">1 Label / Page (Thermal 4×6)</option>
+              <option value="a4-4up">4 Labels / A4 Page (Optional — Save 75% Paper)</option>
             </select>
           </label>
 
@@ -143,20 +176,23 @@ export default function LabelSorterTab({
               checked={thermalCrop}
               onChange={(e) => setThermalCrop(e.target.checked)}
             />
-            <Scissors size={15} /> Auto-crop 4×6 thermal label (remove bottom invoice)
+            <Scissors size={15} /> Auto-crop shipping label
           </label>
-
-          {summary && (
-            <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" className="btn" onClick={downloadPicklist} disabled={busy}>
-                <FileText size={15} /> Packing Picklist CSV
-              </button>
-              <button type="button" className="btn primary" onClick={downloadSortedPdf} disabled={busy}>
-                <Download size={15} /> Download Sorted PDF ({summary.totalLabels})
-              </button>
-            </div>
-          )}
         </div>
+
+        {summary && (
+          <div className="controls" style={{ paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+            <button type="button" className="btn primary" onClick={downloadSortedPdf} disabled={busy}>
+              <Download size={15} /> Single Sorted PDF ({summary.totalLabels})
+            </button>
+            <button type="button" className="btn" onClick={downloadCourierZip} disabled={busy}>
+              <Archive size={15} /> ZIP per Courier ({summary.byCourier.length} PDFs)
+            </button>
+            <button type="button" className="btn" onClick={downloadPicklist} disabled={busy}>
+              <FileText size={15} /> Packing Picklist CSV
+            </button>
+          </div>
+        )}
 
         {error && <div className="error-box" style={{ marginTop: 12 }}>{error}</div>}
       </div>

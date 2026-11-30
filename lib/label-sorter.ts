@@ -1,6 +1,8 @@
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, rgb } from 'pdf-lib';
+import JSZip from 'jszip';
 
 export type SortMode = 'courier-sku' | 'sku' | 'courier';
+export type PageLayout = 'single' | 'a4-4up';
 
 export interface ParsedLabel {
   fileIndex: number;
@@ -49,13 +51,11 @@ function detectCourier(text: string): string {
 }
 
 function detectSkuAndQty(text: string): { sku: string; qty: number; size: string } {
-  // Meesho label table typically has: "SKU  Size  Qty  Color  Order No." followed by the row values
   const clean = text.replace(/\s+/g, ' ').trim();
   let sku = 'UNIDENTIFIED-SKU';
   let size = '-';
   let qty = 1;
 
-  // Pattern 1: explicit "SKU" column header followed by values
   const tableMatch = clean.match(
     /SKU\s+(?:Size\s+)?Qty[\s\S]{0,60}?\b([A-Za-z0-9][A-Za-z0-9_\-./ ]{1,42}?)\s+(Free\s*Size|XXS|XS|S|M|L|XL|XXL|2XL|3XL|4XL|\d{1,2}\s*(?:cm|mm|in)?|One\s*Size|-)\s+(\d{1,2})\b/i,
   );
@@ -66,7 +66,6 @@ function detectSkuAndQty(text: string): { sku: string; qty: number; size: string
     return { sku, qty, size };
   }
 
-  // Pattern 2: "SKU: XYZ" or "SKU ID: XYZ"
   const kvMatch = clean.match(/\bSKU(?:\s*ID)?\s*[:\-]\s*([A-Za-z0-9][A-Za-z0-9_\-./]{1,40})/i);
   if (kvMatch) sku = kvMatch[1].trim();
 
@@ -147,38 +146,139 @@ export async function parseLabelPdfs(
   };
 }
 
-export async function buildSortedPdf(
-  buffers: ArrayBuffer[],
-  labels: ParsedLabel[],
-  mode: SortMode,
-  thermalCrop: boolean,
-): Promise<Uint8Array> {
-  const sorted = [...labels].sort((a, b) => {
+function sortLabels(labels: ParsedLabel[], mode: SortMode): ParsedLabel[] {
+  return [...labels].sort((a, b) => {
     const ca = COURIER_PRIORITY[a.courier] ?? 50;
     const cb = COURIER_PRIORITY[b.courier] ?? 50;
     if (mode === 'courier') return ca - cb || a.pageIndex - b.pageIndex;
     if (mode === 'sku') return a.sku.localeCompare(b.sku) || ca - cb;
     return ca - cb || a.sku.localeCompare(b.sku) || a.pageIndex - b.pageIndex;
   });
+}
 
-  const srcDocs = await Promise.all(buffers.map((b) => PDFDocument.load(b)));
+async function buildPdfFromOrdered(
+  srcDocs: PDFDocument[],
+  ordered: ParsedLabel[],
+  thermalCrop: boolean,
+  layout: PageLayout,
+): Promise<Uint8Array> {
   const outDoc = await PDFDocument.create();
 
-  for (const item of sorted) {
-    const [copied] = await outDoc.copyPages(srcDocs[item.fileIndex], [item.pageIndex]);
-    if (thermalCrop) {
-      // Standard Meesho A4 label places the shipping label on the top ~53% of the page
-      const { width, height } = copied.getSize();
-      if (height > width * 1.2) {
-        const cropBottom = Math.round(height * 0.47);
-        copied.setCropBox(0, cropBottom, width, height - cropBottom);
-        copied.setMediaBox(0, cropBottom, width, height - cropBottom);
+  if (layout === 'single') {
+    for (const item of ordered) {
+      const [copied] = await outDoc.copyPages(srcDocs[item.fileIndex], [item.pageIndex]);
+      if (thermalCrop) {
+        const { width, height } = copied.getSize();
+        if (height > width * 1.2) {
+          const cropBottom = Math.round(height * 0.47);
+          copied.setCropBox(0, cropBottom, width, height - cropBottom);
+          copied.setMediaBox(0, cropBottom, width, height - cropBottom);
+        }
       }
+      outDoc.addPage(copied);
     }
-    outDoc.addPage(copied);
+    return outDoc.save();
+  }
+
+  // Optional 4 Labels per A4 Page (2x2 grid — saves 75% paper on standard A4 printers)
+  const A4_W = 595.28;
+  const A4_H = 841.89;
+  const margin = 16;
+  const gap = 12;
+  const cellW = (A4_W - margin * 2 - gap) / 2;
+  const cellH = (A4_H - margin * 2 - gap) / 2;
+
+  const slots = [
+    { x: margin, y: A4_H - margin - cellH }, // Top-left
+    { x: margin + cellW + gap, y: A4_H - margin - cellH }, // Top-right
+    { x: margin, y: margin }, // Bottom-left
+    { x: margin + cellW + gap, y: margin }, // Bottom-right
+  ];
+
+  for (let i = 0; i < ordered.length; i += 4) {
+    const batch = ordered.slice(i, i + 4);
+    const sheet = outDoc.addPage([A4_W, A4_H]);
+
+    // Subtle cut guides down the middle
+    const midX = A4_W / 2;
+    const midY = A4_H / 2;
+    sheet.drawLine({
+      start: { x: midX, y: margin },
+      end: { x: midX, y: A4_H - margin },
+      thickness: 0.5,
+      color: rgb(0.82, 0.84, 0.88),
+      dashArray: [4, 4],
+    });
+    sheet.drawLine({
+      start: { x: margin, y: midY },
+      end: { x: A4_W - margin, y: midY },
+      thickness: 0.5,
+      color: rgb(0.82, 0.84, 0.88),
+      dashArray: [4, 4],
+    });
+
+    for (let s = 0; s < batch.length; s++) {
+      const item = batch[s];
+      const srcPage = srcDocs[item.fileIndex].getPage(item.pageIndex);
+      const { width, height } = srcPage.getSize();
+      const bbox =
+        thermalCrop && height > width * 1.2
+          ? { left: 0, bottom: Math.round(height * 0.47), right: width, top: height }
+          : undefined;
+      const embedded = await outDoc.embedPage(srcPage, bbox);
+      const scale = Math.min(cellW / embedded.width, cellH / embedded.height);
+      const drawW = embedded.width * scale;
+      const drawH = embedded.height * scale;
+      const slot = slots[s];
+      sheet.drawPage(embedded, {
+        x: slot.x + (cellW - drawW) / 2,
+        y: slot.y + (cellH - drawH) / 2,
+        width: drawW,
+        height: drawH,
+      });
+    }
   }
 
   return outDoc.save();
+}
+
+export async function buildSortedPdf(
+  buffers: ArrayBuffer[],
+  labels: ParsedLabel[],
+  mode: SortMode,
+  thermalCrop: boolean,
+  layout: PageLayout = 'single',
+): Promise<Uint8Array> {
+  const srcDocs = await Promise.all(buffers.map((b) => PDFDocument.load(b)));
+  const ordered = sortLabels(labels, mode);
+  return buildPdfFromOrdered(srcDocs, ordered, thermalCrop, layout);
+}
+
+export async function buildCourierZip(
+  buffers: ArrayBuffer[],
+  summary: LabelSummary,
+  mode: SortMode,
+  thermalCrop: boolean,
+  layout: PageLayout = 'single',
+): Promise<Blob> {
+  const srcDocs = await Promise.all(buffers.map((b) => PDFDocument.load(b)));
+  const ordered = sortLabels(summary.labels, mode);
+  const groups = new Map<string, ParsedLabel[]>();
+  for (const item of ordered) {
+    const arr = groups.get(item.courier) ?? [];
+    arr.push(item);
+    groups.set(item.courier, arr);
+  }
+
+  const zip = new JSZip();
+  for (const [courier, items] of groups.entries()) {
+    const bytes = await buildPdfFromOrdered(srcDocs, items, thermalCrop, layout);
+    const safeName = courier.replace(/[^A-Za-z0-9_-]+/g, '_');
+    const suffix = layout === 'a4-4up' ? '_A4_4up' : '';
+    zip.file(`${safeName}_${items.length}${suffix}.pdf`, bytes);
+  }
+  zip.file('SKU_Picklist.csv', picklistToCsv(summary));
+  return zip.generateAsync({ type: 'blob' });
 }
 
 export function picklistToCsv(summary: LabelSummary): string {

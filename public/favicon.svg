@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Dot Workspace Icon System: 64x64 grid, Google-inspired 4-color interlocking frame + Seller Parcel/Tag glyph -->
+  <defs>
+    <clipPath id="seller-shape">
+      <rect x="6" y="6" width="52" height="52" rx="10"/>
+    </clipPath>
+  </defs>
+
+  <!-- Crisp white interior -->
+  <rect x="6" y="6" width="52" height="52" rx="10" fill="#FFFFFF"/>
+
+  <!-- 4-color interlocking perimeter bands (identical family to Dot Notes) -->
+  <g clip-path="url(#seller-shape)">
+    <!-- Left band: Blue -->
+    <rect x="6" y="6" width="8.5" height="52" fill="#4285F4"/>
+    <!-- Top band: Red -->
+    <rect x="6" y="6" width="52" height="8.5" fill="#EA4335"/>
+    <!-- Right band: Green -->
+    <rect x="49.5" y="6" width="8.5" height="52" fill="#34A853"/>
+    <!-- Bottom band: Yellow -->
+    <rect x="6" y="49.5" width="52" height="8.5" fill="#FBBC04"/>
+
+    <!-- Signature Google-style corner overlap accents -->
+    <rect x="6" y="6" width="8.5" height="8.5" fill="#C5221F"/>
+    <rect x="49.5" y="6" width="8.5" height="8.5" fill="#188038"/>
+    <rect x="6" y="49.5" width="8.5" height="8.5" fill="#1967D2"/>
+    <rect x="49.5" y="49.5" width="8.5" height="8.5" fill="#EA8600"/>
+  </g>
+
+  <!-- Clean geometric shipping box / parcel glyph inside white canvas -->
+  <path d="M21 25.5 L32 19.5 L43 25.5 V38.5 L32 44.5 L21 38.5 Z" fill="#F1F3F4" stroke="#3C4043" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M21 25.5 L32 31.5 L43 25.5" stroke="#3C4043" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M32 31.5 V44.5" stroke="#3C4043" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Signature Dot Workspace blue dot seal on top of parcel -->
+  <circle cx="32" cy="25.5" r="2.8" fill="#4285F4"/>
+</svg>
