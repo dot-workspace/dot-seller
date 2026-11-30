@@ -100,7 +100,7 @@ export default function AdminDashboardPage() {
   const [focusTarget, setFocusTarget] = useState<{ lat: number; lng: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Verify admin session on load (works both directly & inside dotworkspace.vercel.app/dot-seller/admin)
+  // Verify the admin session when the Dot Workspace iframe loads.
   useEffect(() => {
     const saved = typeof window !== 'undefined' ? window.sessionStorage.getItem(TOKEN_KEY) : null;
     fetch('/api/admin/auth', {
