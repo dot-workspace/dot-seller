@@ -26,6 +26,7 @@ export default function DotSellerHome() {
     sync(dotClient.getSession());
     const unsub = dotClient.onAuthChange(sync);
     dotClient.consumeCallback().then(sync);
+    fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'visitor' }) }).catch(() => {});
     return unsub;
   }, [dotClient]);
 
