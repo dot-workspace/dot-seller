@@ -26,9 +26,22 @@ export default function DotSellerHome() {
     sync(dotClient.getSession());
     const unsub = dotClient.onAuthChange(sync);
     dotClient.consumeCallback().then(sync);
-    fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'visitor' }) }).catch(() => {});
     return unsub;
   }, [dotClient]);
+
+  const recordActivity = useCallback(async (count = 0) => {
+    if (!dotSession?.accessToken) return;
+    const response = await fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${dotSession.accessToken}` },
+      body: JSON.stringify(count ? { count, requestId: crypto.randomUUID() } : {}),
+    });
+    if (!response.ok) throw new Error('Seller activity could not be saved.');
+  }, [dotSession?.accessToken]);
+
+  useEffect(() => {
+    void recordActivity().catch(() => {});
+  }, [recordActivity]);
 
   const handleContext = useCallback((txt: string) => setAiContext(txt), []);
   const switchTab = useCallback((next: Tab) => {
@@ -97,7 +110,7 @@ export default function DotSellerHome() {
       </header>
 
       <main className="container">
-        {tab === 'labels' && <LabelSorterTab onContextChange={handleContext} />}
+        {tab === 'labels' && <LabelSorterTab onContextChange={handleContext} onLabelsSorted={recordActivity} />}
         {tab === 'profit' && <ProfitAnalyzerTab onContextChange={handleContext} />}
         {tab === 'pro' && (
           <div className="stack">

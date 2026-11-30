@@ -23,8 +23,10 @@ function triggerDownload(blob: Blob, name: string) {
 
 export default function LabelSorterTab({
   onContextChange,
+  onLabelsSorted,
 }: {
   onContextChange: (summaryText: string) => void;
+  onLabelsSorted: (count: number) => Promise<void>;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
@@ -84,6 +86,9 @@ export default function LabelSorterTab({
         new Blob([copy], { type: 'application/pdf' }),
         `dot-seller-labels-${sortMode}${layoutTag}-${stamp}.pdf`,
       );
+      void onLabelsSorted(summary.totalLabels).catch(() => {
+        setError('PDF downloaded. Seller activity could not be saved.');
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not build sorted PDF.');
     } finally {
