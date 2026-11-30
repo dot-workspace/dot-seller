@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { sellerDb, UUID } from '@/lib/seller-db';
+import { verifiedSeller } from '@/lib/seller-identity';
 
 export const runtime = 'nodejs';
 
@@ -26,17 +27,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid seller activity.' }, { status: 400 });
   }
   try {
-    const response = await fetch('https://dobal.vercel.app/api/dot-id/apps', {
-      headers: { Authorization: token },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(8000),
-    });
-    if (response.status === 401) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
-    if (!response.ok) throw new Error('Dot ID verification unavailable');
-    const { user } = await response.json();
-    if (typeof user?.id !== 'string' || !UUID.test(user.id) || typeof user.email !== 'string' || !user.email) {
-      return NextResponse.json({ error: 'Invalid seller identity.' }, { status: 401 });
-    }
+    const user = await verifiedSeller(req);
+    if (!user) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
     await sellerDb('rpc/record_seller_activity', {
       method: 'POST',
       body: JSON.stringify({
