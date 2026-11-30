@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, Crown, PackageCheck } from 'lucide-react';
+import { BarChart3, Crown, Moon, PackageCheck, ShieldCheck, Sun } from 'lucide-react';
 import { defineAskDobal } from '@dot-workspace/ask-dobal';
 import { createDotIdClient, type DotSession } from '@dot-workspace/dot-id';
 import LabelSorterTab from '@/components/LabelSorterTab';
@@ -11,8 +11,27 @@ import { PRO_MONTHLY_INR } from '@/lib/pro-checkout';
 
 type Tab = 'labels' | 'profit' | 'pro';
 
+const HERO_COPY: Record<Tab, { kicker: string; title: string; sub: string }> = {
+  labels: {
+    kicker: 'Browser-Side Shipping Toolkit',
+    title: 'Sort Meesho Labels in Seconds',
+    sub: 'Auto-crop 4×6 thermal or 4-per-A4 sheets, group by courier & SKU, and download courier ZIPs — zero file uploads.',
+  },
+  profit: {
+    kicker: 'Settlement & RTO Profit Engine',
+    title: 'Stop Hidden RTO & Penalty Losses',
+    sub: 'Upload Meesho payment sheets to see true net profit per SKU, return rates, and missing payouts instantly.',
+  },
+  pro: {
+    kicker: 'Built for Indian E-Commerce Sellers',
+    title: 'Simple, Transparent Seller Plans',
+    sub: 'Start free with daily label sorting. Upgrade anytime for unlimited Profit/RTO analytics and cloud SKU costs.',
+  },
+};
+
 export default function DotSellerHome() {
   const [tab, setTab] = useState<Tab>('labels');
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [aiContext, setAiContext] = useState(
     'User is on Dot Seller (Meesho Label Sorter & Profit/RTO Analyzer). No files uploaded yet.',
   );
@@ -21,6 +40,11 @@ export default function DotSellerHome() {
   const dotClient = useMemo(() => createDotIdClient({ appId: 'dot-seller' }), []);
 
   useEffect(() => {
+    const savedTheme = window.localStorage.getItem('dot_seller:theme');
+    if (savedTheme === 'dark' || savedTheme === 'light') {
+      setTheme(savedTheme);
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    }
     defineAskDobal();
     if (new URLSearchParams(window.location.search).get('tab') === 'pro') setTab('pro');
     const sync = (s: DotSession | null) => {
@@ -31,6 +55,13 @@ export default function DotSellerHome() {
     dotClient.consumeCallback().then(sync);
     return unsub;
   }, [dotClient]);
+
+  function toggleTheme() {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    document.documentElement.setAttribute('data-theme', next);
+    window.localStorage.setItem('dot_seller:theme', next);
+  }
 
   const recordActivity = useCallback(async (count = 0) => {
     if (!dotSession?.accessToken) return;
@@ -58,45 +89,82 @@ export default function DotSellerHome() {
     dotClient.signIn({ returnTo: returnTo.href });
   }
 
+  const hero = HERO_COPY[tab];
+
   return (
-    <div className="shell">
-      <header className="topbar">
-        <div className="brand">
-          <img
-            src="/favicon.svg"
-            alt="Dot Seller"
-            width={28}
-            height={28}
-          />
-          <span>Dot Seller</span>
-          <span className="brand-badge">Meesho Toolkit</span>
+    <div className="app-layout">
+      {/* Mobile Top Bar */}
+      <header className="mobile-bar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+          <img src="/favicon.svg" alt="Dot Seller" width={26} height={26} />
+          <strong style={{ fontSize: 16 }}>dot seller</strong>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {dotSession ? (
+            <button type="button" className="btn sm" onClick={() => dotClient.signOut()}>
+              {dotSession.user.name} · Out
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn sm primary"
+              onClick={() => dotClient.signIn({ returnTo: window.location.href })}
+            >
+              Sign in
+            </button>
+          )}
+          <button type="button" className="icon-btn" onClick={toggleTheme} aria-label="Toggle theme">
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+        </div>
+      </header>
+
+      {/* Evolve-Inspired Calm Frosted Left Sidebar */}
+      <aside className="sidebar">
+        <div className="brand-badge-row">
+          <img src="/favicon.svg" alt="Dot Seller" width={36} height={36} />
+          <div>
+            <div className="brand-name">dot seller</div>
+            <div className="brand-sub">meesho toolkit</div>
+          </div>
         </div>
 
-        <nav className="tabs" aria-label="Seller tools">
+        <nav className="nav-group" aria-label="Seller tools">
+          <div className="nav-label">Seller Suite</div>
           <button
             type="button"
-            className={`tab${tab === 'labels' ? ' active' : ''}`}
+            className={`nav-item${tab === 'labels' ? ' active' : ''}`}
             onClick={() => switchTab('labels')}
           >
-            <PackageCheck size={16} /> Label Sorter
+            <PackageCheck size={17} /> Label Sorter
           </button>
           <button
             type="button"
-            className={`tab${tab === 'profit' ? ' active' : ''}`}
+            className={`nav-item${tab === 'profit' ? ' active' : ''}`}
             onClick={() => switchTab('profit')}
           >
-            <BarChart3 size={16} /> Profit & RTO
+            <BarChart3 size={17} /> Profit & RTO
           </button>
           <button
             type="button"
-            className={`tab${tab === 'pro' ? ' active' : ''}`}
+            className={`nav-item${tab === 'pro' ? ' active' : ''}`}
             onClick={() => switchTab('pro')}
           >
-            <Crown size={16} /> Pro Plans
+            <Crown size={17} /> Pro Plans
           </button>
         </nav>
 
-        <div className="top-actions">
+        <div className="privacy-card">
+          <div className="privacy-card-title" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <ShieldCheck size={13} /> 100% Browser-Local
+          </div>
+          <div className="privacy-card-main">Your PDFs stay private</div>
+          <div className="privacy-card-sub">
+            Label cropping &amp; payment parsing run on your device — zero order uploads.
+          </div>
+        </div>
+
+        <div className="sidebar-footer">
           {dotSession ? (
             <button
               type="button"
@@ -104,32 +172,54 @@ export default function DotSellerHome() {
               title={`Signed in as ${dotSession.user.email} — click to sign out`}
               onClick={() => dotClient.signOut()}
             >
-              {dotSession.user.name} · Sign out
+              {dotSession.user.name} · Out
             </button>
           ) : (
             <button
               type="button"
-              className="btn sm"
+              className="btn sm primary"
               onClick={() => dotClient.signIn({ returnTo: window.location.href })}
             >
-              Sign in with Dot ID
+              Sign in (Dot ID)
             </button>
           )}
+          <button type="button" className="icon-btn" onClick={toggleTheme} aria-label="Toggle theme">
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
         </div>
-      </header>
+      </aside>
 
-      <main className="container">
+      {/* Main Content */}
+      <main className="main-area">
+        <section className="hero-seller">
+          <div>
+            <div className="hero-kicker">{hero.kicker}</div>
+            <h1>{hero.title}</h1>
+            <p>{hero.sub}</p>
+          </div>
+          <div className="hero-actions">
+            {tab !== 'labels' && (
+              <button type="button" className="hero-btn white" onClick={() => switchTab('labels')}>
+                <PackageCheck size={15} /> Sort Labels
+              </button>
+            )}
+            {tab !== 'profit' && (
+              <button type="button" className="hero-btn glass" onClick={() => switchTab('profit')}>
+                <BarChart3 size={15} /> Profit &amp; RTO
+              </button>
+            )}
+            {tab !== 'pro' && (
+              <button type="button" className="hero-btn glass" onClick={() => switchTab('pro')}>
+                <Crown size={15} /> Pro Plans
+              </button>
+            )}
+          </div>
+        </section>
+
         {tab === 'labels' && <LabelSorterTab onContextChange={handleContext} onLabelsSorted={recordActivity} />}
         {tab === 'profit' && <ProfitAnalyzerTab key={dotSession?.user.id ?? 'guest'} accessToken={dotSession?.accessToken} onContextChange={handleContext} />}
         {tab === 'pro' && (
           <div className="stack">
-            <div className="hero-bar">
-              <div>
-                <h1>Simple Pricing for Indian Sellers</h1>
-                <p>Start free with daily label sorting. Upgrade when you want profit clarity, RTO alerts, and AI listing tools.</p>
-              </div>
-            </div>
-
             <div className="pricing-grid">
               <div className="plan">
                 <div>
@@ -138,10 +228,10 @@ export default function DotSellerHome() {
                   <div className="plan-price">₹0 <span>/ month</span></div>
                 </div>
                 <ul>
-                  <li>Courier & SKU shipping label sorting (browser-side)</li>
-                  <li>4×6 thermal label auto-crop</li>
+                  <li>Courier &amp; SKU shipping label sorting (browser-side)</li>
+                  <li>4×6 thermal label auto-crop &amp; 4-per-A4 mode</li>
                   <li>Daily SKU packing picklist CSV</li>
-                  <li>Sample Profit & RTO Analyzer preview</li>
+                  <li>Sample Profit &amp; RTO Analyzer preview</li>
                 </ul>
                 <button type="button" className="btn" onClick={() => switchTab('labels')}>
                   Use Free Tools
@@ -155,10 +245,10 @@ export default function DotSellerHome() {
                   <div className="plan-price">₹{PRO_MONTHLY_INR} <span>/ month</span></div>
                 </div>
                 <ul>
-                  <li>Unlimited Meesho Payment, RTO & Net Profit analysis</li>
-                  <li>Loss-making SKU alerts & missing payout flags</li>
+                  <li>Unlimited Meesho Payment, RTO &amp; Net Profit analysis</li>
+                  <li>Loss-making SKU alerts &amp; missing payout flags</li>
                   <li>Cloud-saved SKU cost sheet across devices (Dot ID)</li>
-                  <li>Ask Dobal AI profit & packing assistant</li>
+                  <li>Ask Dobal AI profit &amp; packing assistant</li>
                   <li>Priority WhatsApp support</li>
                 </ul>
                 <ProCheckout key={dotSession?.user.id ?? 'guest'} accessToken={dotSession?.accessToken} onSignIn={signInForCheckout} />
@@ -173,7 +263,7 @@ export default function DotSellerHome() {
                 <ul>
                   <li>Everything in Seller Pro</li>
                   <li>Meesho Bulk Listing Studio (Excel workbook + image hosting)</li>
-                  <li>AI SEO titles, keywords & bullet points via Dobal</li>
+                  <li>AI SEO titles, keywords &amp; bullet points via Dobal</li>
                   <li>Multi-account seller profiles</li>
                 </ul>
                 <a
@@ -194,6 +284,19 @@ export default function DotSellerHome() {
           </div>
         )}
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="mobile-tabs" aria-label="Mobile navigation">
+        <button type="button" className={tab === 'labels' ? 'active' : ''} onClick={() => switchTab('labels')}>
+          <PackageCheck size={17} /> Labels
+        </button>
+        <button type="button" className={tab === 'profit' ? 'active' : ''} onClick={() => switchTab('profit')}>
+          <BarChart3 size={17} /> Profit
+        </button>
+        <button type="button" className={tab === 'pro' ? 'active' : ''} onClick={() => switchTab('pro')}>
+          <Crown size={17} /> Pro
+        </button>
+      </nav>
 
       <dot-ask-dobal app="dot-seller" title="Ask Dobal (Seller AI)" context={aiContext} />
     </div>
