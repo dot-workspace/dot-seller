@@ -23,7 +23,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (!isAdminRequest(req)) return error('Unauthorized.', 401);
+  if (!req.headers.get('authorization')?.startsWith('Bearer ') || !isAdminRequest(req)) return error('Unauthorized.', 401);
   const body = await req.json().catch(() => null);
   try {
     if (body?.action === 'plan' && typeof body.id === 'string' && UUID.test(body.id) && typeof body.grant === 'boolean') {
