@@ -14,8 +14,22 @@ export interface ParsedLabel {
   size: string;
 }
 
+export const COURIER_OPTIONS = [
+  'Valmo',
+  'Shadowfax',
+  'Delhivery',
+  'XpressBees',
+  'Ecom Express',
+  'BlueDart',
+  'DTDC',
+  'Unknown',
+] as const;
+
 export interface LabelSummary {
+  inputPages: number;
   totalLabels: number;
+  assignedLabels: number;
+  unknownLabels: number;
   totalQty: number;
   byCourier: { courier: string; count: number }[];
   bySku: { sku: string; labels: number; qty: number; couriers: string[] }[];
@@ -50,6 +64,14 @@ function detectCourier(text: string): string {
   return 'Unknown';
 }
 
+function cleanSkuName(raw: string): string {
+  const cleaned = raw
+    .replace(/^(?:(?:Color|Order\s*No\.?|Qty|Size|SKU)\b[\s:.\-]*)+/i, '')
+    .replace(/[\s:.\-]*(?:Color|Order\s*No\.?)\s*$/i, '')
+    .trim();
+  return cleaned || 'UNIDENTIFIED-SKU';
+}
+
 function detectSkuAndQty(text: string): { sku: string; qty: number; size: string } {
   const clean = text.replace(/\s+/g, ' ').trim();
   let sku = 'UNIDENTIFIED-SKU';
@@ -57,17 +79,17 @@ function detectSkuAndQty(text: string): { sku: string; qty: number; size: string
   let qty = 1;
 
   const tableMatch = clean.match(
-    /SKU\s+(?:Size\s+)?Qty[\s\S]{0,80}?\b([A-Za-z0-9][A-Za-z0-9_\-./ ]{1,42}?)\s+(Free\s*Size|One\s*Size|XXS|XS|S|M|L|XL|XXL|2XL|3XL|4XL|5XL|\d{1,2}\s*(?:-\s*\d{1,2}\s*(?:Months|Years|Y|M)|cm|mm|in)?|-)\s+(\d{1,2})\b/i,
+    /SKU\s+(?:Size\s+)?Qty[\s\S]{0,80}?\b([A-Za-z0-9][A-Za-z0-9_\-./ ]{1,56}?)\s+(Free\s*Size|One\s*Size|XXS|XS|S|M|L|XL|XXL|2XL|3XL|4XL|5XL|\d{1,2}\s*(?:-\s*\d{1,2}\s*(?:Months|Years|Y|M)|cm|mm|in)?|-)\s+(\d{1,2})\b/i,
   );
   if (tableMatch) {
-    sku = tableMatch[1].replace(/\b(?:Color|Order\s*No\.?)$/i, '').trim() || 'UNIDENTIFIED-SKU';
+    sku = cleanSkuName(tableMatch[1]);
     size = tableMatch[2].trim();
     qty = Math.max(1, parseInt(tableMatch[3], 10) || 1);
     return { sku, qty, size };
   }
 
   const kvMatch = clean.match(/\bSKU(?:\s*ID)?\s*[:\-]\s*([A-Za-z0-9][A-Za-z0-9_\-./]{1,40})/i);
-  if (kvMatch) sku = kvMatch[1].trim();
+  if (kvMatch) sku = cleanSkuName(kvMatch[1]);
 
   const qtyMatch = clean.match(/\bQty\s*[:\-]?\s*(\d{1,2})\b/i);
   if (qtyMatch) qty = Math.max(1, parseInt(qtyMatch[1], 10) || 1);
@@ -128,9 +150,19 @@ export async function parseLabelPdfs(
     }
   }
 
+  return {
+    buffers,
+    summary: summarizeLabels(labels, totalPages),
+  };
+}
+
+export function summarizeLabels(labels: ParsedLabel[], inputPages = labels.length): LabelSummary {
   const courierMap = new Map<string, number>();
   const skuMap = new Map<string, { labels: number; qty: number; couriers: Set<string> }>();
+  let unknownLabels = 0;
+
   for (const l of labels) {
+    if (l.courier === 'Unknown') unknownLabels += 1;
     courierMap.set(l.courier, (courierMap.get(l.courier) ?? 0) + 1);
     const cur = skuMap.get(l.sku) ?? { labels: 0, qty: 0, couriers: new Set<string>() };
     cur.labels += 1;
@@ -148,14 +180,14 @@ export async function parseLabelPdfs(
     .sort((a, b) => b.qty - a.qty || a.sku.localeCompare(b.sku));
 
   return {
-    buffers,
-    summary: {
-      totalLabels: labels.length,
-      totalQty: labels.reduce((s, l) => s + l.qty, 0),
-      byCourier,
-      bySku,
-      labels,
-    },
+    inputPages,
+    totalLabels: labels.length,
+    assignedLabels: labels.length - unknownLabels,
+    unknownLabels,
+    totalQty: labels.reduce((s, l) => s + l.qty, 0),
+    byCourier,
+    bySku,
+    labels,
   };
 }
 
