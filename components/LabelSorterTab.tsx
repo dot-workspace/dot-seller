@@ -258,9 +258,9 @@ export default function LabelSorterTab({
 
   function downloadPicklist() {
     if (!summary) return;
-    const csv = picklistToCsv(summary);
+    const csv = picklistToCsv(summary, sortMode);
     const stamp = new Date().toISOString().slice(0, 10);
-    triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `dot-seller-picklist-${stamp}.csv`);
+    triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `dot-seller-picklist-awb-${stamp}.csv`);
   }
 
   function clearHistory() {
@@ -484,7 +484,7 @@ export default function LabelSorterTab({
               <Archive size={15} /> ZIP per Courier ({summary.byCourier.length} PDFs)
             </button>
             <button type="button" className="btn" onClick={downloadPicklist} disabled={busy}>
-              <FileText size={15} /> Packing Picklist CSV
+              <FileText size={15} /> Packing Picklist + AWB CSV
             </button>
           </div>
         )}
@@ -571,6 +571,7 @@ export default function LabelSorterTab({
                   <thead>
                     <tr>
                       <th>Source PDF &amp; Page</th>
+                      <th>AWB / Tracking</th>
                       <th>Detected SKU</th>
                       <th>Status</th>
                       <th className="num">Assign Courier</th>
@@ -585,6 +586,9 @@ export default function LabelSorterTab({
                           <td>
                             <strong>Page #{item.pageIndex + 1}</strong>
                             <div style={{ fontSize: 12, color: 'var(--muted)' }}>{item.fileName}</div>
+                          </td>
+                          <td style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 12.5 }}>
+                            {item.awb}
                           </td>
                           <td>{item.sku}</td>
                           <td>

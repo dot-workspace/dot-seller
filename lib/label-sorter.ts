@@ -70,6 +70,7 @@ export interface ParsedLabel {
   fileName: string;
   pageIndex: number;
   courier: string;
+  awb: string;
   sku: string;
   qty: number;
   size: string;
@@ -136,6 +137,30 @@ function detectCourier(text: string, customCouriers: CustomCourier[] = []): stri
     }
   }
   return 'Unknown';
+}
+
+function detectAwb(text: string): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+
+  // 1. Explicit AWB / Tracking label
+  const labeled = clean.match(
+    /\b(?:AWB(?:\s*(?:No\.?|Number|#))?|Tracking(?:\s*(?:No\.?|Number|ID))?)\s*[:#\-]?\s*([A-Z0-9]{8,22})\b/i,
+  );
+  if (labeled && /\d{5,}/.test(labeled[1])) return labeled[1].toUpperCase();
+
+  // 2. Known Indian courier barcode prefixes (Valmo VL..., Shadowfax SF..., XpressBees XB..., Ekart FMPC/FMPP..., Ecom EC..., BlueDart BD...)
+  const prefixed = clean.match(/\b((?:VL|SF|XB|EC|BD|FMPC|FMPP|MP|MY)[A-Z0-9]{8,18})\b/);
+  if (prefixed && /\d{6,}/.test(prefixed[1])) return prefixed[1].toUpperCase();
+
+  // 3. Standalone 12-16 digit numeric AWB (Delhivery / XpressBees / Ecom Express), skipping Order/Invoice/GST numbers
+  const stripped = clean
+    .replace(/\b(?:Sub\s*)?Order\s*(?:No\.?|ID)?\s*[:#\-]?\s*[A-Z0-9_\-]{6,24}/gi, ' ')
+    .replace(/\bInvoice\s*(?:No\.?|Number)?\s*[:#\-]?\s*[A-Z0-9_\-/]{4,24}/gi, ' ')
+    .replace(/\bGSTIN\s*[:#\-]?\s*[A-Z0-9]{15}/gi, ' ');
+  const numeric = stripped.match(/\b(\d{12,16})\b/);
+  if (numeric) return numeric[1];
+
+  return '-';
 }
 
 function cleanSkuName(raw: string): string {
@@ -210,12 +235,14 @@ export async function parseLabelPdfs(
         .map((it) => ('str' in it ? it.str : ''))
         .join(' ');
       const courier = detectCourier(text, customCouriers);
+      const awb = detectAwb(text);
       const { sku, qty, size } = detectSkuAndQty(text);
       labels.push({
         fileIndex: fi,
         fileName: files[fi].name,
         pageIndex: pi,
         courier,
+        awb,
         sku,
         qty,
         size,
@@ -438,14 +465,27 @@ export async function buildCourierZip(
   for (const [courier, items] of groups.entries()) {
     const bytes = await buildPdfFromOrdered(srcDocs, items, thermalCrop, layout);
     const safeName = courier.replace(/[^A-Za-z0-9_-]+/g, '_');
-    const suffix = layout === 'a4-4up' ? '_A4_4up' : '';
+    const suffix = layout === 'a4-6up' ? '_A4_6up' : layout === 'a4-4up' ? '_A4_4up' : '';
     zip.file(`${safeName}_${items.length}${suffix}.pdf`, bytes);
   }
-  zip.file('SKU_Picklist.csv', picklistToCsv(summary));
+  zip.file('Packing_Picklist_With_AWB.csv', picklistToCsv(summary, mode));
+  zip.file('SKU_Summary.csv', skuSummaryToCsv(summary));
   return zip.generateAsync({ type: 'blob' });
 }
 
-export function picklistToCsv(summary: LabelSummary): string {
+export function picklistToCsv(summary: LabelSummary, mode: SortMode = 'courier-sku'): string {
+  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const ordered = sortLabels(summary.labels, mode);
+  const rows = [
+    ['#', 'AWB / Tracking No', 'SKU', 'Size', 'Qty', 'Courier', 'Source PDF', 'Page #'].map(esc).join(','),
+    ...ordered.map((l, idx) =>
+      [idx + 1, l.awb, l.sku, l.size, l.qty, l.courier, l.fileName, l.pageIndex + 1].map(esc).join(','),
+    ),
+  ];
+  return rows.join('\n');
+}
+
+export function skuSummaryToCsv(summary: LabelSummary): string {
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const rows = [
     ['SKU', 'Labels', 'Total Qty', 'Couriers'].map(esc).join(','),
