@@ -1,21 +1,35 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, Crown, Menu, Moon, PackageCheck, ShieldCheck, Sun, X } from 'lucide-react';
+import { BarChart3, Crown, Menu, Moon, PackageCheck, ShieldCheck, SlidersHorizontal, Sun, X } from 'lucide-react';
 import { defineAskDobal } from '@dot-workspace/ask-dobal';
 import { createDotIdClient, type DotSession } from '@dot-workspace/dot-id';
 import LabelSorterTab from '@/components/LabelSorterTab';
 import ProfitAnalyzerTab from '@/components/ProfitAnalyzerTab';
+import CouriersSettingsTab from '@/components/CouriersSettingsTab';
 import ProCheckout from '@/components/ProCheckout';
+import {
+  loadCustomCouriers,
+  saveCustomCouriers,
+  type CustomCourier,
+  type PageLayout,
+} from '@/lib/label-sorter';
 import { PRO_MONTHLY_INR } from '@/lib/pro-checkout';
 
-type Tab = 'labels' | 'profit' | 'pro';
+type Tab = 'labels' | 'couriers' | 'profit' | 'pro';
+
+const LAYOUT_PREF_KEY = 'dot_seller:default_layout:v1';
 
 const HERO_COPY: Record<Tab, { kicker: string; title: string; sub: string }> = {
   labels: {
     kicker: 'Browser-Side Shipping Toolkit',
     title: 'Sort Meesho Labels in Seconds',
-    sub: 'Auto-crop 4×6 thermal or 4-per-A4 sheets, group by courier & SKU, and download courier ZIPs — zero file uploads.',
+    sub: 'Auto-crop 4×6 thermal, 4-per-A4, or 6-per-A4 sheets, preview before printing, and export courier ZIPs — zero file uploads.',
+  },
+  couriers: {
+    kicker: 'Delivery Partners & Print Setup',
+    title: 'Customize Your Couriers & Print Layout',
+    sub: 'Keep built-in default couriers and add your own delivery partners + choose default 4-per-A4 or 6-per-A4 paper layouts.',
   },
   profit: {
     kicker: 'Settlement & RTO Profit Engine',
@@ -33,6 +47,8 @@ export default function DotSellerHome() {
   const [tab, setTab] = useState<Tab>('labels');
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [customCouriers, setCustomCouriers] = useState<CustomCourier[]>([]);
+  const [defaultLayout, setDefaultLayout] = useState<PageLayout>('single');
   const [aiContext, setAiContext] = useState(
     'User is on Dot Seller (Meesho Label Sorter & Profit/RTO Analyzer). No files uploaded yet.',
   );
@@ -41,6 +57,11 @@ export default function DotSellerHome() {
   const dotClient = useMemo(() => createDotIdClient({ appId: 'dot-seller' }), []);
 
   useEffect(() => {
+    setCustomCouriers(loadCustomCouriers());
+    const savedLayout = window.localStorage.getItem(LAYOUT_PREF_KEY);
+    if (savedLayout === 'single' || savedLayout === 'a4-4up' || savedLayout === 'a4-6up') {
+      setDefaultLayout(savedLayout);
+    }
     const savedTheme = window.localStorage.getItem('dot_seller:theme');
     if (savedTheme === 'dark' || savedTheme === 'light') {
       setTheme(savedTheme);
@@ -62,6 +83,20 @@ export default function DotSellerHome() {
     setTheme(next);
     document.documentElement.setAttribute('data-theme', next);
     window.localStorage.setItem('dot_seller:theme', next);
+  }
+
+  function handleChangeCouriers(next: CustomCourier[]) {
+    setCustomCouriers(next);
+    saveCustomCouriers(next);
+  }
+
+  function handleChangeDefaultLayout(next: PageLayout) {
+    setDefaultLayout(next);
+    try {
+      window.localStorage.setItem(LAYOUT_PREF_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
   }
 
   const recordActivity = useCallback(async (count = 0) => {
@@ -168,10 +203,17 @@ export default function DotSellerHome() {
           </button>
           <button
             type="button"
+            className={`nav-item${tab === 'couriers' ? ' active' : ''}`}
+            onClick={() => switchTab('couriers')}
+          >
+            <SlidersHorizontal size={17} /> Couriers &amp; Print
+          </button>
+          <button
+            type="button"
             className={`nav-item${tab === 'profit' ? ' active' : ''}`}
             onClick={() => switchTab('profit')}
           >
-            <BarChart3 size={17} /> Profit & RTO
+            <BarChart3 size={17} /> Profit &amp; RTO
           </button>
           <button
             type="button"
@@ -244,7 +286,24 @@ export default function DotSellerHome() {
           </div>
         </section>
 
-        {tab === 'labels' && <LabelSorterTab onContextChange={handleContext} onLabelsSorted={recordActivity} />}
+        {tab === 'labels' && (
+          <LabelSorterTab
+            customCouriers={customCouriers}
+            defaultLayout={defaultLayout}
+            onOpenCouriers={() => switchTab('couriers')}
+            onContextChange={handleContext}
+            onLabelsSorted={recordActivity}
+          />
+        )}
+        {tab === 'couriers' && (
+          <CouriersSettingsTab
+            customCouriers={customCouriers}
+            onChangeCouriers={handleChangeCouriers}
+            defaultLayout={defaultLayout}
+            onChangeDefaultLayout={handleChangeDefaultLayout}
+            onGoToSorter={() => switchTab('labels')}
+          />
+        )}
         {tab === 'profit' && <ProfitAnalyzerTab key={dotSession?.user.id ?? 'guest'} accessToken={dotSession?.accessToken} onContextChange={handleContext} />}
         {tab === 'pro' && (
           <div className="stack">

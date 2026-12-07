@@ -2,7 +2,68 @@ import { PDFDocument, rgb } from 'pdf-lib';
 import JSZip from 'jszip';
 
 export type SortMode = 'courier-sku' | 'sku' | 'courier';
-export type PageLayout = 'single' | 'a4-4up';
+export type PageLayout = 'single' | 'a4-4up' | 'a4-6up';
+
+export interface CustomCourier {
+  id: string;
+  name: string;
+  keywords: string[];
+}
+
+const CUSTOM_COURIERS_KEY = 'dot_seller:custom_couriers:v1';
+
+export const DEFAULT_COURIERS = [
+  'Valmo',
+  'Shadowfax',
+  'Delhivery',
+  'XpressBees',
+  'Ecom Express',
+  'BlueDart',
+  'DTDC',
+] as const;
+
+export function loadCustomCouriers(): CustomCourier[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_COURIERS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((c) => c && typeof c.name === 'string' && c.name.trim())
+      .map((c) => ({
+        id: typeof c.id === 'string' ? c.id : `cc_${c.name}`,
+        name: c.name.trim(),
+        keywords: Array.isArray(c.keywords)
+          ? c.keywords.map((k: unknown) => String(k).trim()).filter(Boolean)
+          : [c.name.trim()],
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomCouriers(list: CustomCourier[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CUSTOM_COURIERS_KEY, JSON.stringify(list));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getAllCourierOptions(customCouriers: CustomCourier[] = []): string[] {
+  const seen = new Set<string>(DEFAULT_COURIERS.map((c) => c.toLowerCase()));
+  const extras: string[] = [];
+  for (const c of customCouriers) {
+    const key = c.name.trim().toLowerCase();
+    if (key && key !== 'unknown' && !seen.has(key)) {
+      seen.add(key);
+      extras.push(c.name.trim());
+    }
+  }
+  return [...DEFAULT_COURIERS, ...extras, 'Unknown'];
+}
 
 export interface ParsedLabel {
   fileIndex: number;
@@ -54,12 +115,25 @@ const COURIER_PRIORITY: Record<string, number> = {
   'Ecom Express': 5,
   BlueDart: 6,
   DTDC: 7,
-  Unknown: 99,
+  Unknown: 999,
 };
 
-function detectCourier(text: string): string {
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function detectCourier(text: string, customCouriers: CustomCourier[] = []): string {
   for (const [name, re] of COURIER_RULES) {
     if (re.test(text)) return name;
+  }
+  for (const custom of customCouriers) {
+    const terms = custom.keywords.length > 0 ? custom.keywords : [custom.name];
+    for (const term of terms) {
+      const clean = term.trim();
+      if (!clean) continue;
+      const pattern = new RegExp(`\\b${escapeRegex(clean).replace(/\s+/g, '\\s*')}\\b`, 'i');
+      if (pattern.test(text)) return custom.name;
+    }
   }
   return 'Unknown';
 }
@@ -100,6 +174,7 @@ function detectSkuAndQty(text: string): { sku: string; qty: number; size: string
 export async function parseLabelPdfs(
   files: File[],
   onProgress?: (done: number, total: number) => void,
+  customCouriers: CustomCourier[] = [],
 ): Promise<{ summary: LabelSummary; buffers: ArrayBuffer[] }> {
   // Read all File bytes immediately before any async module import or input reset
   const buffers = await Promise.all(files.map((f) => f.arrayBuffer()));
@@ -134,7 +209,7 @@ export async function parseLabelPdfs(
       const text = content.items
         .map((it) => ('str' in it ? it.str : ''))
         .join(' ');
-      const courier = detectCourier(text);
+      const courier = detectCourier(text, customCouriers);
       const { sku, qty, size } = detectSkuAndQty(text);
       labels.push({
         fileIndex: fi,
@@ -225,28 +300,32 @@ async function buildPdfFromOrdered(
     return outDoc.save();
   }
 
-  // Optional 4 Labels per A4 Page (2x2 grid — saves 75% paper on standard A4 printers)
+  // Multi-up A4 Sheet: 4 Labels (2x2 — saves 75% paper) or 6 Labels (2x3 — saves 83% paper)
   const A4_W = 595.28;
   const A4_H = 841.89;
-  const margin = 16;
-  const gap = 12;
-  const cellW = (A4_W - margin * 2 - gap) / 2;
-  const cellH = (A4_H - margin * 2 - gap) / 2;
+  const cols = 2;
+  const rows = layout === 'a4-6up' ? 3 : 2;
+  const perSheet = cols * rows;
+  const margin = layout === 'a4-6up' ? 12 : 16;
+  const gap = layout === 'a4-6up' ? 10 : 12;
+  const cellW = (A4_W - margin * 2 - gap * (cols - 1)) / cols;
+  const cellH = (A4_H - margin * 2 - gap * (rows - 1)) / rows;
 
-  const slots = [
-    { x: margin, y: A4_H - margin - cellH }, // Top-left
-    { x: margin + cellW + gap, y: A4_H - margin - cellH }, // Top-right
-    { x: margin, y: margin }, // Bottom-left
-    { x: margin + cellW + gap, y: margin }, // Bottom-right
-  ];
+  const slots: { x: number; y: number }[] = [];
+  for (let r = 0; r < rows; r++) {
+    const y = A4_H - margin - cellH * (r + 1) - gap * r;
+    for (let c = 0; c < cols; c++) {
+      const x = margin + (cellW + gap) * c;
+      slots.push({ x, y });
+    }
+  }
 
-  for (let i = 0; i < ordered.length; i += 4) {
-    const batch = ordered.slice(i, i + 4);
+  for (let i = 0; i < ordered.length; i += perSheet) {
+    const batch = ordered.slice(i, i + perSheet);
     const sheet = outDoc.addPage([A4_W, A4_H]);
 
-    // Subtle cut guides down the middle
+    // Subtle vertical cut guide down the middle
     const midX = A4_W / 2;
-    const midY = A4_H / 2;
     sheet.drawLine({
       start: { x: midX, y: margin },
       end: { x: midX, y: A4_H - margin },
@@ -254,13 +333,18 @@ async function buildPdfFromOrdered(
       color: rgb(0.82, 0.84, 0.88),
       dashArray: [4, 4],
     });
-    sheet.drawLine({
-      start: { x: margin, y: midY },
-      end: { x: A4_W - margin, y: midY },
-      thickness: 0.5,
-      color: rgb(0.82, 0.84, 0.88),
-      dashArray: [4, 4],
-    });
+
+    // Subtle horizontal cut guides between rows
+    for (let r = 1; r < rows; r++) {
+      const lineY = A4_H - margin - cellH * r - gap * (r - 0.5);
+      sheet.drawLine({
+        start: { x: margin, y: lineY },
+        end: { x: A4_W - margin, y: lineY },
+        thickness: 0.5,
+        color: rgb(0.82, 0.84, 0.88),
+        dashArray: [4, 4],
+      });
+    }
 
     for (let s = 0; s < batch.length; s++) {
       const item = batch[s];
@@ -285,6 +369,41 @@ async function buildPdfFromOrdered(
   }
 
   return outDoc.save();
+}
+
+/** Renders the first output sheet (1, 4, or 6 labels) to a PNG data URL for instant pre-print preview. */
+export async function renderPreviewSheetDataUrl(
+  buffers: ArrayBuffer[],
+  labels: ParsedLabel[],
+  mode: SortMode,
+  thermalCrop: boolean,
+  layout: PageLayout,
+): Promise<string> {
+  if (!buffers.length || !labels.length) return '';
+  const srcDocs = await Promise.all(buffers.map((b) => PDFDocument.load(b)));
+  const ordered = sortLabels(labels, mode);
+  const count = layout === 'a4-6up' ? 6 : layout === 'a4-4up' ? 4 : 1;
+  const pdfBytes = await buildPdfFromOrdered(srcDocs, ordered.slice(0, count), thermalCrop, layout);
+
+  const pdfjs = await import('pdfjs-dist');
+  if (!pdfjs.GlobalWorkerOptions.workerSrc) {
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+      'pdfjs-dist/build/pdf.worker.min.mjs',
+      import.meta.url,
+    ).toString();
+  }
+  const doc = await pdfjs.getDocument({ data: pdfBytes }).promise;
+  const page = await doc.getPage(1);
+  const viewport = page.getViewport({ scale: 1.35 });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(viewport.width);
+  canvas.height = Math.round(viewport.height);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  return canvas.toDataURL('image/png');
 }
 
 export async function buildSortedPdf(

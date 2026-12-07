@@ -7,19 +7,23 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  Eye,
   FileText,
   Grid2x2,
   Scissors,
+  SlidersHorizontal,
   Trash2,
   Upload,
 } from 'lucide-react';
 import {
-  COURIER_OPTIONS,
   buildCourierZip,
   buildSortedPdf,
+  getAllCourierOptions,
   parseLabelPdfs,
   picklistToCsv,
+  renderPreviewSheetDataUrl,
   summarizeLabels,
+  type CustomCourier,
   type LabelSummary,
   type PageLayout,
   type SortMode,
@@ -68,9 +72,15 @@ function triggerDownload(blob: Blob, name: string) {
 }
 
 export default function LabelSorterTab({
+  customCouriers,
+  defaultLayout,
+  onOpenCouriers,
   onContextChange,
   onLabelsSorted,
 }: {
+  customCouriers: CustomCourier[];
+  defaultLayout: PageLayout;
+  onOpenCouriers: () => void;
   onContextChange: (summaryText: string) => void;
   onLabelsSorted: (count: number) => Promise<void>;
 }) {
@@ -81,15 +91,47 @@ export default function LabelSorterTab({
   const [error, setError] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('courier-sku');
   const [thermalCrop, setThermalCrop] = useState(true);
-  const [layout, setLayout] = useState<PageLayout>('single');
+  const [layout, setLayout] = useState<PageLayout>(defaultLayout);
   const [summary, setSummary] = useState<LabelSummary | null>(null);
   const [buffers, setBuffers] = useState<ArrayBuffer[]>([]);
   const [flaggedKeys, setFlaggedKeys] = useState<string[]>([]);
   const [history, setHistory] = useState<BatchHistoryItem[]>([]);
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [previewBusy, setPreviewBusy] = useState(false);
+
+  const courierOptions = useMemo(() => getAllCourierOptions(customCouriers), [customCouriers]);
+
+  useEffect(() => {
+    setLayout(defaultLayout);
+  }, [defaultLayout]);
 
   useEffect(() => {
     setHistory(loadBatchHistory());
   }, []);
+
+  // Live-render actual Page 1 preview whenever preview is open and layout/crop/sort/labels change
+  useEffect(() => {
+    if (!showPreview || !summary || !buffers.length) {
+      setPreviewUrl('');
+      return;
+    }
+    let cancelled = false;
+    setPreviewBusy(true);
+    renderPreviewSheetDataUrl(buffers, summary.labels, sortMode, thermalCrop, layout)
+      .then((url) => {
+        if (!cancelled) setPreviewUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setPreviewUrl('');
+      })
+      .finally(() => {
+        if (!cancelled) setPreviewBusy(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showPreview, summary, buffers, sortMode, thermalCrop, layout]);
 
   function updateAiContext(next: LabelSummary) {
     const courierText = next.byCourier.map((c) => `${c.courier}: ${c.count}`).join(', ');
@@ -113,8 +155,10 @@ export default function LabelSorterTab({
     setBusy(true);
     setProgress('Reading shipping labels in your browser…');
     try {
-      const res = await parseLabelPdfs(pdfs, (done, total) =>
-        setProgress(`Scanning label ${done} of ${total}…`),
+      const res = await parseLabelPdfs(
+        pdfs,
+        (done, total) => setProgress(`Scanning label ${done} of ${total}…`),
+        customCouriers,
       );
       setBuffers(res.buffers);
       setSummary(res.summary);
@@ -178,7 +222,7 @@ export default function LabelSorterTab({
       const copy = new Uint8Array(bytes.length);
       copy.set(bytes);
       const stamp = new Date().toISOString().slice(0, 10);
-      const layoutTag = layout === 'a4-4up' ? '-A4-4up' : '';
+      const layoutTag = layout === 'a4-6up' ? '-A4-6up' : layout === 'a4-4up' ? '-A4-4up' : '';
       triggerDownload(
         new Blob([copy], { type: 'application/pdf' }),
         `dot-seller-labels-${sortMode}${layoutTag}-${stamp}.pdf`,
@@ -202,7 +246,7 @@ export default function LabelSorterTab({
     try {
       const zipBlob = await buildCourierZip(buffers, summary, sortMode, thermalCrop, layout);
       const stamp = new Date().toISOString().slice(0, 10);
-      const layoutTag = layout === 'a4-4up' ? '-A4-4up' : '';
+      const layoutTag = layout === 'a4-6up' ? '-A4-6up' : layout === 'a4-4up' ? '-A4-4up' : '';
       triggerDownload(zipBlob, `dot-seller-by-courier${layoutTag}-${stamp}.zip`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not build courier ZIP.');
@@ -231,8 +275,11 @@ export default function LabelSorterTab({
       <div className="hero-bar">
         <div>
           <h1>Meesho Label Sorter &amp; SKU Picklist</h1>
-          <p>Sort labels by courier &amp; SKU, verify 100% page reconciliation before printing, crop 4×6 thermal or 4-per-A4, and export a single PDF or courier ZIP.</p>
+          <p>Sort labels by courier &amp; SKU, verify 100% page reconciliation, preview 4-per-A4 or 6-per-A4 sheets, and export a single PDF or courier ZIP.</p>
         </div>
+        <button type="button" className="btn sm" onClick={onOpenCouriers}>
+          <SlidersHorizontal size={14} /> Delivery Partners ({customCouriers.length > 0 ? `+${customCouriers.length} Custom` : 'Default'})
+        </button>
       </div>
 
       <div className="card">
@@ -279,7 +326,8 @@ export default function LabelSorterTab({
               onChange={(e) => setLayout(e.target.value as PageLayout)}
             >
               <option value="single">1 Label / Page (Thermal 4×6)</option>
-              <option value="a4-4up">4 Labels / A4 Page (Optional — Save 75% Paper)</option>
+              <option value="a4-4up">4 Labels / A4 Page (2×2 — Save 75% Paper)</option>
+              <option value="a4-6up">6 Labels / A4 Page (2×3 — Save 83% Paper)</option>
             </select>
           </label>
 
@@ -291,7 +339,141 @@ export default function LabelSorterTab({
             />
             <Scissors size={15} /> Auto-crop shipping label
           </label>
+
+          <button
+            type="button"
+            className={`btn sm${showPreview ? ' primary' : ''}`}
+            onClick={() => setShowPreview((v) => !v)}
+          >
+            <Eye size={14} /> {showPreview ? 'Hide Print Preview' : 'Preview Sheet (4 / 6 / Thermal)'}
+          </button>
         </div>
+
+        {/* Live Pre-Print Sheet Preview (Layout Diagram before upload, Real Rendered Page 1 after upload) */}
+        {showPreview && (
+          <div
+            style={{
+              marginTop: 14,
+              padding: 16,
+              borderRadius: 16,
+              background: 'var(--surface-2)',
+              border: '1px solid var(--line)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 18,
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div>
+                <span className="pill good">Live Pre-Print Preview</span>
+                <h4 style={{ margin: '8px 0 4px', fontSize: 15 }}>
+                  {layout === 'a4-6up'
+                    ? '6 Labels per A4 Sheet (2×3 Grid)'
+                    : layout === 'a4-4up'
+                      ? '4 Labels per A4 Sheet (2×2 Grid)'
+                      : '1 Label per Page (4×6 Thermal)'}
+                </h4>
+                <p style={{ margin: 0, fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.5 }}>
+                  {summary
+                    ? `Showing your actual uploaded labels (${layout === 'a4-6up' ? `${Math.ceil(summary.totalLabels / 6)} A4 sheets for ${summary.totalLabels} labels` : layout === 'a4-4up' ? `${Math.ceil(summary.totalLabels / 4)} A4 sheets for ${summary.totalLabels} labels` : `${summary.totalLabels} thermal pages`}). Switch between 4 and 6 below to compare!`
+                    : 'Compare how 4-per-A4 vs 6-per-A4 fits on paper. Once you upload a PDF, this preview renders your real shipping labels!'}
+                </p>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                <button type="button" className={`btn sm${layout === 'single' ? ' primary' : ''}`} onClick={() => setLayout('single')}>
+                  1 / Thermal
+                </button>
+                <button type="button" className={`btn sm${layout === 'a4-4up' ? ' primary' : ''}`} onClick={() => setLayout('a4-4up')}>
+                  4 / A4 (2×2)
+                </button>
+                <button type="button" className={`btn sm${layout === 'a4-6up' ? ' primary' : ''}`} onClick={() => setLayout('a4-6up')}>
+                  6 / A4 (2×3)
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'center', flex: '0 0 auto' }}>
+              {summary && buffers.length > 0 ? (
+                previewBusy ? (
+                  <div
+                    style={{
+                      width: 210,
+                      height: 296,
+                      borderRadius: 10,
+                      border: '1px solid var(--line)',
+                      background: '#ffffff',
+                      color: '#64748b',
+                      display: 'grid',
+                      placeItems: 'center',
+                      fontSize: 12.5,
+                    }}
+                  >
+                    Rendering Page 1…
+                  </div>
+                ) : previewUrl ? (
+                  <img
+                    src={previewUrl}
+                    alt="Live output sheet preview"
+                    style={{
+                      width: layout === 'single' ? 190 : 220,
+                      maxWidth: '100%',
+                      height: 'auto',
+                      borderRadius: 10,
+                      border: '1px solid var(--line)',
+                      boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)',
+                      background: '#ffffff',
+                    }}
+                  />
+                ) : null
+              ) : (
+                <div
+                  style={{
+                    width: layout === 'single' ? 140 : 184,
+                    height: layout === 'single' ? 206 : 260,
+                    borderRadius: 10,
+                    border: '1.5px solid var(--line)',
+                    background: '#ffffff',
+                    padding: 10,
+                    display: 'grid',
+                    gridTemplateColumns: layout === 'single' ? '1fr' : '1fr 1fr',
+                    gridTemplateRows:
+                      layout === 'a4-6up'
+                        ? 'repeat(3, 1fr)'
+                        : layout === 'a4-4up'
+                          ? 'repeat(2, 1fr)'
+                          : '1fr',
+                    gap: 8,
+                    boxShadow: '0 8px 24px rgba(15, 23, 42, 0.10)',
+                  }}
+                >
+                  {Array.from({ length: layout === 'a4-6up' ? 6 : layout === 'a4-4up' ? 4 : 1 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        borderRadius: 6,
+                        border: '1.5px dashed #60a5fa',
+                        background: '#eff6ff',
+                        padding: 6,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        color: '#1e40af',
+                        fontSize: 10,
+                        fontWeight: 700,
+                      }}
+                    >
+                      <span>Label #{idx + 1}</span>
+                      <div style={{ height: 4, borderRadius: 2, background: '#93c5fd', width: '82%' }} />
+                      <div style={{ height: 4, borderRadius: 2, background: '#bfdbfe', width: '60%' }} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {summary && (
           <div className="controls" style={{ paddingTop: 12, borderTop: '1px solid var(--line)' }}>
@@ -416,7 +598,7 @@ export default function LabelSorterTab({
                               value={item.courier}
                               onChange={(e) => reassignLabelCourier(item.fileIndex, item.pageIndex, e.target.value)}
                             >
-                              {COURIER_OPTIONS.map((c) => (
+                              {courierOptions.map((c) => (
                                 <option key={c} value={c}>{c}</option>
                               ))}
                             </select>
