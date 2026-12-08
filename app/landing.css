@@ -611,3 +611,17 @@
   .lp-mini-side { display: none; }
   .lp-float-top, .lp-float-bottom { position: static; margin-top: 12px; }
 }
+
+@media (max-width: 480px) {
+  .lp-header-inner {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+
+  .lp-header .lp-btn.sm {
+    min-height: 44px;
+    padding-inline: 12px;
+    text-align: center;
+    white-space: normal;
+  }
+}
