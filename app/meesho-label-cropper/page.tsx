@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SellerSiteFooter, SellerSiteHeader, sellerRoutes } from '@/components/SellerSiteNavigation';
 import '../landing.css';
 
 export const metadata: Metadata = {
@@ -50,25 +51,7 @@ export default function MeeshoLabelCropperPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
       />
 
-      {/* Sticky Minimal Header (Drivepool style) */}
-      <header className="lp-header">
-        <div className="lp-wrap lp-header-inner">
-          <Link href="/" className="lp-brand">
-            <img src="/favicon.svg" alt="Dot Seller" width={30} height={30} />
-            <span>Dot Seller</span>
-          </Link>
-          <nav className="lp-nav" aria-label="Page sections">
-            <a href="#why">Why Dot Seller</a>
-            <a href="#features">Features</a>
-            <a href="#how-it-works">How it works</a>
-            <a href="#who">Who it&apos;s for</a>
-            <a href="#faq">FAQ</a>
-          </nav>
-          <Link href="/" className="lp-btn primary sm">
-            Open Label Sorter ↗
-          </Link>
-        </div>
-      </header>
+      <SellerSiteHeader page="label" />
 
       <main>
         {/* 2-Column Hero with Floating Mini-App Visual */}
@@ -85,7 +68,7 @@ export default function MeeshoLabelCropperPage() {
               Sort 100 to 500+ Meesho shipping labels by courier &amp; SKU in seconds. Auto-crop for 4×6 thermal printers or fit 4 or 6 labels per A4 page—without uploading a single file.
             </p>
             <div className="lp-actions">
-              <Link href="/" className="lp-btn primary">
+              <Link href={sellerRoutes.workspace} className="lp-btn primary">
                 Start Sorting Free
               </Link>
               <a href="#how-it-works" className="lp-btn">
@@ -205,7 +188,7 @@ export default function MeeshoLabelCropperPage() {
               <li>Verify 100% of input pages with Pre-Print Reconciliation &amp; Unknown Review.</li>
               <li>Export every item&apos;s AWB / tracking number and SKU in one Picklist CSV.</li>
             </ul>
-            <Link href="/" className="lp-text-link">
+            <Link href={sellerRoutes.workspace} className="lp-text-link">
               Try it on your next Meesho PDF →
             </Link>
           </div>
@@ -263,7 +246,7 @@ export default function MeeshoLabelCropperPage() {
               </li>
             </ol>
             <div style={{ textAlign: 'center' }}>
-              <Link href="/" className="lp-btn primary">
+              <Link href={sellerRoutes.workspace} className="lp-btn primary">
                 Launch Meesho Label Cropper →
               </Link>
             </div>
@@ -333,27 +316,14 @@ export default function MeeshoLabelCropperPage() {
             <img src="/favicon.svg" alt="Dot Seller" width={52} height={52} />
             <h2>Mixed labels in.<br />Clean courier stacks out.</h2>
             <p>Start sorting your Meesho shipping labels free—no installation needed.</p>
-            <Link href="/" className="lp-btn primary">
+            <Link href={sellerRoutes.workspace} className="lp-btn primary">
               Open Free Label Sorter →
             </Link>
           </div>
         </section>
       </main>
 
-      <footer className="lp-wrap lp-footer">
-        <Link href="/" className="lp-brand" style={{ fontSize: 16 }}>
-          <img src="/favicon.svg" alt="" width={24} height={24} />
-          <span>Dot Seller</span>
-        </Link>
-        <span>Part of Dot Workspace · Browser-local seller toolkit</span>
-        <div className="lp-footer-links">
-          <Link href="/">Label Sorter</Link>
-          <Link href="/meesho-profit-calculator">Profit &amp; RTO Calculator</Link>
-          <a href="https://dotworkspace.vercel.app/" target="_blank" rel="noopener noreferrer">
-            Dot Workspace ↗
-          </a>
-        </div>
-      </footer>
+      <SellerSiteFooter />
     </div>
   );
 }
