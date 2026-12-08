@@ -699,3 +699,34 @@
 .lp-home-tool .lp-actions { margin-top: auto; padding-top: 6px; }
 .lp-home-tool .lp-btn { white-space: normal; }
 .lp-home-why { border-top: 1px solid #e5edf8; }
+
+.lp-cropper {
+  max-width: 1020px;
+  padding-block: clamp(24px, 5vw, 48px) 28px;
+}
+
+.lp-cropper .lp-hero-copy { text-align: center; }
+
+.lp-cropper h1 {
+  margin: 0 0 12px;
+  color: #111827;
+  font-size: clamp(30px, 5vw, 50px);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.lp-cropper .lp-hero-copy p {
+  max-width: 650px;
+  margin: 0 auto 20px;
+}
+
+.lp-cropper .card { padding: clamp(12px, 3vw, 22px); }
+.lp-cropper > .lp-text-link { display: inline-block; margin-top: 14px; }
+
+@media (max-width: 480px) {
+  .lp-cropper { padding-inline: 12px; }
+  .lp-cropper .dropzone { padding: 22px 12px; }
+}
+
+.lp-cropper .controls label { min-width: 0; }
+.lp-cropper .controls .select { min-width: 0; }

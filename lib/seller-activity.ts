@@ -1,0 +1,9 @@
+export async function recordSellerActivity(accessToken?: string, count = 0) {
+  if (!accessToken) return;
+  const response = await fetch('/api/track', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify(count ? { count, requestId: crypto.randomUUID() } : {}),
+  });
+  if (!response.ok) throw new Error('Seller activity could not be saved.');
+}

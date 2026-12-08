@@ -6,6 +6,7 @@ export const sellerRoutes = {
   profit: '/meesho-profit-calculator',
   workspace: '/workspace',
   profitTool: '/workspace?tab=profit',
+  couriers: '/workspace?tab=couriers',
 } as const;
 
 type PublicPage = 'home' | 'label' | 'profit';
@@ -18,7 +19,7 @@ const publicPages = [
 
 const workspaceLinks = {
   home: { href: sellerRoutes.workspace, label: 'Open Dot Seller' },
-  label: { href: sellerRoutes.workspace, label: 'Open Label Sorter' },
+  label: { href: '#label-sorter', label: 'Crop Labels' },
   profit: { href: sellerRoutes.profitTool, label: 'Open Profit Analyzer' },
 };
 

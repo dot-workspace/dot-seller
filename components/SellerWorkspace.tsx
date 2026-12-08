@@ -10,16 +10,17 @@ import ProfitAnalyzerTab from '@/components/ProfitAnalyzerTab';
 import CouriersSettingsTab from '@/components/CouriersSettingsTab';
 import ProCheckout from '@/components/ProCheckout';
 import {
+  LAYOUT_PREF_KEY,
   loadCustomCouriers,
   saveCustomCouriers,
   type CustomCourier,
   type PageLayout,
 } from '@/lib/label-sorter';
 import { PRO_MONTHLY_INR } from '@/lib/pro-checkout';
+import { recordSellerActivity } from '@/lib/seller-activity';
 
 type Tab = 'labels' | 'couriers' | 'profit' | 'pro';
 
-const LAYOUT_PREF_KEY = 'dot_seller:default_layout:v1';
 
 const HERO_COPY: Record<Tab, { kicker: string; title: string; sub: string }> = {
   labels: {
@@ -103,15 +104,10 @@ export default function SellerWorkspace() {
     }
   }
 
-  const recordActivity = useCallback(async (count = 0) => {
-    if (!dotSession?.accessToken) return;
-    const response = await fetch('/api/track', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${dotSession.accessToken}` },
-      body: JSON.stringify(count ? { count, requestId: crypto.randomUUID() } : {}),
-    });
-    if (!response.ok) throw new Error('Seller activity could not be saved.');
-  }, [dotSession?.accessToken]);
+  const recordActivity = useCallback(
+    (count = 0) => recordSellerActivity(dotSession?.accessToken, count),
+    [dotSession?.accessToken],
+  );
 
   useEffect(() => {
     void recordActivity().catch(() => {});
