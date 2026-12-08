@@ -68,7 +68,10 @@ export default function DotSellerHome() {
       document.documentElement.setAttribute('data-theme', savedTheme);
     }
     defineAskDobal();
-    if (new URLSearchParams(window.location.search).get('tab') === 'pro') setTab('pro');
+    const initialTab = new URLSearchParams(window.location.search).get('tab');
+    if (initialTab === 'pro' || initialTab === 'profit' || initialTab === 'couriers') {
+      setTab(initialTab);
+    }
     const sync = (s: DotSession | null) => {
       setDotSession(s);
     };
