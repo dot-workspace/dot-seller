@@ -9,6 +9,7 @@ import LabelSorterTab from '@/components/LabelSorterTab';
 import ProfitAnalyzerTab from '@/components/ProfitAnalyzerTab';
 import CouriersSettingsTab from '@/components/CouriersSettingsTab';
 import ProCheckout from '@/components/ProCheckout';
+import { useProfitAccess } from '@/components/useProfitAccess';
 import {
   LAYOUT_PREF_KEY,
   loadCustomCouriers,
@@ -46,7 +47,7 @@ const HERO_COPY: Record<Tab, { kicker: string; title: string; sub: string }> = {
 };
 
 export default function SellerWorkspace() {
-  const [tab, setTab] = useState<Tab>('labels');
+  const [requestedTab, setTab] = useState<Tab>('labels');
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [customCouriers, setCustomCouriers] = useState<CustomCourier[]>([]);
@@ -57,6 +58,11 @@ export default function SellerWorkspace() {
   const [dotSession, setDotSession] = useState<DotSession | null>(null);
 
   const dotClient = useMemo(() => createDotIdClient({ appId: 'dot-seller' }), []);
+  const accessToken = dotSession?.accessToken;
+  const { access, pro, refresh } = useProfitAccess(accessToken, requestedTab === 'profit' || requestedTab === 'pro');
+  const tab = requestedTab === 'profit' && !pro ? 'pro' : requestedTab;
+  const checkingProfit = requestedTab === 'profit' && Boolean(accessToken) && !access;
+
 
   useEffect(() => {
     setCustomCouriers(loadCustomCouriers());
@@ -127,7 +133,7 @@ export default function SellerWorkspace() {
 
   function signInForCheckout() {
     const returnTo = new URL(window.location.href);
-    returnTo.searchParams.set('tab', 'pro');
+    returnTo.searchParams.set('tab', requestedTab === 'profit' ? 'profit' : 'pro');
     dotClient.signIn({ returnTo: returnTo.href });
   }
 
@@ -311,8 +317,12 @@ export default function SellerWorkspace() {
             onGoToSorter={() => switchTab('labels')}
           />
         )}
-        {tab === 'profit' && <ProfitAnalyzerTab key={dotSession?.user.id ?? 'guest'} accessToken={dotSession?.accessToken} onContextChange={handleContext} />}
-        {tab === 'pro' && (
+        {tab === 'profit' && accessToken && access?.status === 'ready' && (
+          <ProfitAnalyzerTab key={dotSession?.user.id} accessToken={accessToken} access={access.access}
+            verifyPro={refresh} onContextChange={handleContext} />
+        )}
+        {checkingProfit && <p className="card" role="status">Checking Seller Pro access…</p>}
+        {tab === 'pro' && !checkingProfit && (
           <div className="stack">
             <div className="pricing-grid">
               <div className="plan">
@@ -325,7 +335,6 @@ export default function SellerWorkspace() {
                   <li>Courier &amp; SKU shipping label sorting (browser-side)</li>
                   <li>4×6 thermal label auto-crop &amp; 4-per-A4 mode</li>
                   <li>Daily SKU packing picklist CSV</li>
-                  <li>Sample Profit &amp; RTO Analyzer preview</li>
                 </ul>
                 <button type="button" className="btn" onClick={() => switchTab('labels')}>
                   Use Free Tools
@@ -345,7 +354,22 @@ export default function SellerWorkspace() {
                   <li>Ask Dobal AI profit &amp; packing assistant</li>
                   <li>Priority WhatsApp support</li>
                 </ul>
-                <ProCheckout key={dotSession?.user.id ?? 'guest'} accessToken={dotSession?.accessToken} onSignIn={signInForCheckout} />
+                {requestedTab === 'profit' && (
+                  <p>Profit &amp; RTO opens automatically when Seller Pro is verified.</p>
+                )}
+                {pro ? (
+                  <button type="button" className="btn primary" onClick={() => switchTab('profit')}>
+                    Open Profit &amp; RTO
+                  </button>
+                ) : (
+                  <>
+                    {access?.status === 'error' && <p role="status">Could not verify Seller Pro. You can check again below.</p>}
+                    <ProCheckout key={dotSession?.user.id ?? 'guest'}
+                      accessToken={access?.status === 'sign-in' ? undefined : accessToken}
+                      onSignIn={signInForCheckout}
+                      onCheckAccess={refresh} />
+                  </>
+                )}
               </div>
 
               <div className="plan">

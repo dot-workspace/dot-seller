@@ -5,15 +5,18 @@ import {
   PRO_MONTHLY_INR, upiCheckoutUrl, whatsappConfirmationUrl, type CheckoutState,
 } from '@/lib/pro-checkout';
 
-export default function ProCheckout({ accessToken, onSignIn }: {
+export default function ProCheckout({ accessToken, onSignIn, onCheckAccess }: {
   accessToken?: string;
   onSignIn: () => void;
+  onCheckAccess: () => Promise<boolean>;
 }) {
   const [checkout, setCheckout] = useState<CheckoutState | null>(null);
   const [error, setError] = useState('');
   const [reference, setReference] = useState('');
   const [orderReference, setOrderReference] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
+  const [accessStatus, setAccessStatus] = useState('');
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     if (!accessToken) return;
@@ -54,10 +57,24 @@ export default function ProCheckout({ accessToken, onSignIn }: {
   }, [accessToken]);
 
   if (!accessToken) return <button type="button" className="btn primary" onClick={onSignIn}>Sign in to upgrade</button>;
-  if (error) return <p role="status">{error}</p>;
+  const accessCheck = (
+    <div className="stack">
+      <button type="button" className="btn" disabled={checking} onClick={async () => {
+        setChecking(true);
+        setAccessStatus('');
+        const active = await onCheckAccess();
+        setAccessStatus(active ? 'Seller Pro is active.' : 'Seller Pro is not active yet. Check again after payment verification.');
+        setChecking(false);
+      }}>
+        {checking ? 'Checking access…' : 'Check Pro access'}
+      </button>
+      {accessStatus && <p role="status">{accessStatus}</p>}
+    </div>
+  );
+  if (error) return <><p role="status">{error}</p>{accessCheck}</>;
   if (!checkout) return <p role="status">Checking checkout availability…</p>;
-  if (checkout.status === 'active') return <p role="status">Seller Pro is active on this account.</p>;
-  if (checkout.status === 'unavailable') return <p role="status">UPI checkout is being set up.</p>;
+  if (checkout.status === 'active') return <><p role="status">Seller Pro is active on this account.</p>{accessCheck}</>;
+  if (checkout.status === 'unavailable') return <><p role="status">UPI checkout is being set up.</p>{accessCheck}</>;
 
   const { recipient, sellerEmail } = checkout;
   const whatsapp = whatsappConfirmationUrl(recipient, sellerEmail, orderReference, reference);
@@ -94,6 +111,7 @@ export default function ProCheckout({ accessToken, onSignIn }: {
         <p>WhatsApp opens a draft with your Dot ID email and payment reference. Send it after paying. The owner verifies the payment before activating Pro.</p>
         <button type="submit" className="btn" disabled={!whatsapp}>Open WhatsApp confirmation</button>
       </form>
+      {accessCheck}
     </div>
   );
 }
