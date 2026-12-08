@@ -39,6 +39,7 @@ export function SellerSiteHeader({ page }: { page: PublicPage }) {
             </Link>
           ))}
           <a href="#why">Why Dot Seller</a>
+          {page === 'home' && <a href="#faq">FAQ</a>}
         </nav>
         <Link href={action.href} className="lp-btn primary sm">{action.label}</Link>
       </div>
