@@ -43,6 +43,9 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
   },
+  verification: {
+    google: 'HFQAXOelaiEPShEvsouObnFDV-SsoD85ZvsNPU7hzsk',
+  },
 };
 
 const SOFTWARE_JSON_LD = {
