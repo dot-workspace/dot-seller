@@ -601,7 +601,24 @@
 .lp-footer-links a:hover { color: #1a73e8; }
 
 @media (max-width: 920px) {
-  .lp-nav { display: none; }
+  .lp-header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: auto;
+    min-height: 70px;
+    row-gap: 0;
+  }
+  .lp-header .lp-brand { padding-block: 12px; }
+  .lp-nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 10px;
+    border-top: 1px solid #eef1f6;
+  }
+  .lp-nav a { display: flex; align-items: center; min-height: 44px; }
+  .lp-header .lp-btn { grid-row: 1; grid-column: 2; }
   .lp-hero, .lp-split, .lp-faq-grid { grid-template-columns: 1fr; gap: 36px; }
   .lp-feature-grid, .lp-steps, .lp-audience-grid { grid-template-columns: 1fr; }
   .lp-hero { padding: 40px 0 36px; }
@@ -625,3 +642,60 @@
     white-space: normal;
   }
 }
+
+.lp-nav a[aria-current='page'] {
+  color: #1557b0;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.lp-page main [id] { scroll-margin-top: 160px; }
+
+.lp-home-hero {
+  background: radial-gradient(ellipse at 80% 35%, #e6f0ff 0, transparent 56%), #f8fbff;
+  border-bottom: 1px solid #e5edf8;
+}
+
+.lp-home-hero .lp-hero { padding-inline: 24px; }
+
+.lp-home-preview {
+  border: 1px solid #dce6f3;
+  border-radius: 22px;
+  padding: clamp(16px, 4vw, 30px);
+  background: #fff;
+  box-shadow: 0 18px 45px rgba(31, 63, 113, 0.12);
+}
+
+.lp-home-preview-head, .lp-home-preview-link, .lp-home-preview p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lp-home-preview-link {
+  min-height: 56px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #e5ebf5;
+  border-radius: 12px;
+  background: #f8fbff;
+  color: #1557b0;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lp-home-preview-link:hover { background: #eaf2ff; }
+.lp-home-preview p { margin: 18px 0 0; color: #4b5563; }
+
+.lp-home-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+  gap: 20px;
+}
+
+.lp-home-tool { display: flex; flex-direction: column; gap: 12px; }
+.lp-home-tool > svg { color: #1557b0; }
+.lp-home-tool p { font-size: 16px; }
+.lp-home-tool .lp-actions { margin-top: auto; padding-top: 6px; }
+.lp-home-tool .lp-btn { white-space: normal; }
+.lp-home-why { border-top: 1px solid #e5edf8; }

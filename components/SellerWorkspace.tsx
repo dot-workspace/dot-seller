@@ -1,0 +1,389 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BarChart3, Crown, Menu, Moon, PackageCheck, ShieldCheck, SlidersHorizontal, Sun, X } from 'lucide-react';
+import { defineAskDobal } from '@dot-workspace/ask-dobal';
+import { createDotIdClient, type DotSession } from '@dot-workspace/dot-id';
+import LabelSorterTab from '@/components/LabelSorterTab';
+import ProfitAnalyzerTab from '@/components/ProfitAnalyzerTab';
+import CouriersSettingsTab from '@/components/CouriersSettingsTab';
+import ProCheckout from '@/components/ProCheckout';
+import {
+  loadCustomCouriers,
+  saveCustomCouriers,
+  type CustomCourier,
+  type PageLayout,
+} from '@/lib/label-sorter';
+import { PRO_MONTHLY_INR } from '@/lib/pro-checkout';
+
+type Tab = 'labels' | 'couriers' | 'profit' | 'pro';
+
+const LAYOUT_PREF_KEY = 'dot_seller:default_layout:v1';
+
+const HERO_COPY: Record<Tab, { kicker: string; title: string; sub: string }> = {
+  labels: {
+    kicker: 'Browser-Side Shipping Toolkit',
+    title: 'Sort Meesho Labels in Seconds',
+    sub: 'Auto-crop 4×6 thermal, 4-per-A4, or 6-per-A4 sheets, preview before printing, and export courier ZIPs — zero file uploads.',
+  },
+  couriers: {
+    kicker: 'Delivery Partners & Print Setup',
+    title: 'Customize Your Couriers & Print Layout',
+    sub: 'Keep built-in default couriers and add your own delivery partners + choose default 4-per-A4 or 6-per-A4 paper layouts.',
+  },
+  profit: {
+    kicker: 'Settlement & RTO Profit Engine',
+    title: 'Stop Hidden RTO & Penalty Losses',
+    sub: 'Upload Meesho payment sheets to see true net profit per SKU, return rates, and missing payouts instantly.',
+  },
+  pro: {
+    kicker: 'Built for Indian E-Commerce Sellers',
+    title: 'Simple, Transparent Seller Plans',
+    sub: 'Start free with daily label sorting. Upgrade anytime for unlimited Profit/RTO analytics and cloud SKU costs.',
+  },
+};
+
+export default function SellerWorkspace() {
+  const [tab, setTab] = useState<Tab>('labels');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [customCouriers, setCustomCouriers] = useState<CustomCourier[]>([]);
+  const [defaultLayout, setDefaultLayout] = useState<PageLayout>('single');
+  const [aiContext, setAiContext] = useState(
+    'User is on Dot Seller (Meesho Label Sorter & Profit/RTO Analyzer). No files uploaded yet.',
+  );
+  const [dotSession, setDotSession] = useState<DotSession | null>(null);
+
+  const dotClient = useMemo(() => createDotIdClient({ appId: 'dot-seller' }), []);
+
+  useEffect(() => {
+    setCustomCouriers(loadCustomCouriers());
+    const savedLayout = window.localStorage.getItem(LAYOUT_PREF_KEY);
+    if (savedLayout === 'single' || savedLayout === 'a4-4up' || savedLayout === 'a4-6up') {
+      setDefaultLayout(savedLayout);
+    }
+    const savedTheme = window.localStorage.getItem('dot_seller:theme');
+    if (savedTheme === 'dark' || savedTheme === 'light') {
+      setTheme(savedTheme);
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    }
+    defineAskDobal();
+    const initialTab = new URLSearchParams(window.location.search).get('tab');
+    if (initialTab === 'pro' || initialTab === 'profit' || initialTab === 'couriers') {
+      setTab(initialTab);
+    }
+    const sync = (s: DotSession | null) => {
+      setDotSession(s);
+    };
+    sync(dotClient.getSession());
+    const unsub = dotClient.onAuthChange(sync);
+    dotClient.consumeCallback().then(sync);
+    return unsub;
+  }, [dotClient]);
+
+  function toggleTheme() {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    document.documentElement.setAttribute('data-theme', next);
+    window.localStorage.setItem('dot_seller:theme', next);
+  }
+
+  function handleChangeCouriers(next: CustomCourier[]) {
+    setCustomCouriers(next);
+    saveCustomCouriers(next);
+  }
+
+  function handleChangeDefaultLayout(next: PageLayout) {
+    setDefaultLayout(next);
+    try {
+      window.localStorage.setItem(LAYOUT_PREF_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  const recordActivity = useCallback(async (count = 0) => {
+    if (!dotSession?.accessToken) return;
+    const response = await fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${dotSession.accessToken}` },
+      body: JSON.stringify(count ? { count, requestId: crypto.randomUUID() } : {}),
+    });
+    if (!response.ok) throw new Error('Seller activity could not be saved.');
+  }, [dotSession?.accessToken]);
+
+  useEffect(() => {
+    void recordActivity().catch(() => {});
+  }, [recordActivity]);
+
+  const handleContext = useCallback((txt: string) => setAiContext(txt), []);
+  const switchTab = useCallback((next: Tab) => {
+    setTab(next);
+    setMenuOpen(false);
+    if (typeof window !== 'undefined') window.scrollTo(0, 0);
+  }, []);
+
+  function signOut() {
+    dotClient.signOut();
+    window.location.replace('/');
+  }
+
+  function signInForCheckout() {
+    const returnTo = new URL(window.location.href);
+    returnTo.searchParams.set('tab', 'pro');
+    dotClient.signIn({ returnTo: returnTo.href });
+  }
+
+  const hero = HERO_COPY[tab];
+
+  return (
+    <div className="app-layout">
+      {/* Mobile Top Bar */}
+      <header className="mobile-bar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Open menu"
+            onClick={() => setMenuOpen(true)}
+          >
+            <Menu size={20} />
+          </button>
+          <Link href="/" className="mobile-brand-btn" aria-label="Dot Seller Home">
+            <img src="/favicon.svg" alt="" width={26} height={26} />
+            <strong style={{ fontSize: 16 }}>dot seller</strong>
+          </Link>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {dotSession ? (
+            <button type="button" className="btn sm" onClick={signOut}>
+              {dotSession.user.name} · Out
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn sm primary"
+              onClick={() => dotClient.signIn({ returnTo: window.location.href })}
+            >
+              Sign in
+            </button>
+          )}
+          <button type="button" className="icon-btn" onClick={toggleTheme} aria-label="Toggle theme">
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+        </div>
+      </header>
+
+      {menuOpen && <div className="drawer-backdrop" onClick={() => setMenuOpen(false)} />}
+
+      {/* Evolve-Inspired Calm Frosted Left Sidebar */}
+      <aside className={`sidebar${menuOpen ? ' open' : ''}`}>
+        <div className="sidebar-head">
+          <Link href="/" className="brand-badge-row" aria-label="Dot Seller Home">
+            <img src="/favicon.svg" alt="" width={36} height={36} />
+            <div>
+              <div className="brand-name">dot seller</div>
+              <div className="brand-sub">meesho toolkit</div>
+            </div>
+          </Link>
+          <button
+            type="button"
+            className="icon-btn drawer-close"
+            aria-label="Close menu"
+            onClick={() => setMenuOpen(false)}
+          >
+            <X size={19} />
+          </button>
+        </div>
+
+        <nav className="nav-group" aria-label="Seller tools">
+          <div className="nav-label">Seller Suite</div>
+          <button
+            type="button"
+            className={`nav-item${tab === 'labels' ? ' active' : ''}`}
+            onClick={() => switchTab('labels')}
+          >
+            <PackageCheck size={17} /> Label Sorter
+          </button>
+          <button
+            type="button"
+            className={`nav-item${tab === 'couriers' ? ' active' : ''}`}
+            onClick={() => switchTab('couriers')}
+          >
+            <SlidersHorizontal size={17} /> Couriers &amp; Print
+          </button>
+          <button
+            type="button"
+            className={`nav-item${tab === 'profit' ? ' active' : ''}`}
+            onClick={() => switchTab('profit')}
+          >
+            <BarChart3 size={17} /> Profit &amp; RTO
+          </button>
+          <button
+            type="button"
+            className={`nav-item${tab === 'pro' ? ' active' : ''}`}
+            onClick={() => switchTab('pro')}
+          >
+            <Crown size={17} /> Pro Plans
+          </button>
+        </nav>
+
+        <nav className="nav-group" aria-label="Dot Seller website">
+          <Link href="/" className="nav-item">Home</Link>
+          <Link href="/meesho-label-cropper" className="nav-item">Label Cropper details</Link>
+          <Link href="/meesho-profit-calculator" className="nav-item">Profit Calculator details</Link>
+        </nav>
+
+        <div className="privacy-card">
+          <div className="privacy-card-title" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <ShieldCheck size={13} /> 100% Browser-Local
+          </div>
+          <div className="privacy-card-main">Your PDFs stay private</div>
+          <div className="privacy-card-sub">
+            Label cropping &amp; payment parsing run on your device — zero order uploads.
+          </div>
+        </div>
+
+        <div className="sidebar-footer">
+          {dotSession ? (
+            <button
+              type="button"
+              className="btn sm"
+              title={`Signed in as ${dotSession.user.email} — click to sign out`}
+              onClick={signOut}
+            >
+              {dotSession.user.name} · Out
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn sm primary"
+              onClick={() => dotClient.signIn({ returnTo: window.location.href })}
+            >
+              Sign in (Dot ID)
+            </button>
+          )}
+          <button type="button" className="icon-btn" onClick={toggleTheme} aria-label="Toggle theme">
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="main-area">
+        <section className="hero-seller">
+          <div>
+            <div className="hero-kicker">{hero.kicker}</div>
+            <h1>{hero.title}</h1>
+            <p>{hero.sub}</p>
+          </div>
+          <div className="hero-actions">
+            {tab !== 'labels' && (
+              <button type="button" className="hero-btn white" onClick={() => switchTab('labels')}>
+                <PackageCheck size={15} /> Sort Labels
+              </button>
+            )}
+            {tab !== 'profit' && (
+              <button type="button" className="hero-btn glass" onClick={() => switchTab('profit')}>
+                <BarChart3 size={15} /> Profit &amp; RTO
+              </button>
+            )}
+            {tab !== 'pro' && (
+              <button type="button" className="hero-btn glass" onClick={() => switchTab('pro')}>
+                <Crown size={15} /> Pro Plans
+              </button>
+            )}
+          </div>
+        </section>
+
+        {tab === 'labels' && (
+          <LabelSorterTab
+            customCouriers={customCouriers}
+            defaultLayout={defaultLayout}
+            onOpenCouriers={() => switchTab('couriers')}
+            onContextChange={handleContext}
+            onLabelsSorted={recordActivity}
+          />
+        )}
+        {tab === 'couriers' && (
+          <CouriersSettingsTab
+            customCouriers={customCouriers}
+            onChangeCouriers={handleChangeCouriers}
+            defaultLayout={defaultLayout}
+            onChangeDefaultLayout={handleChangeDefaultLayout}
+            onGoToSorter={() => switchTab('labels')}
+          />
+        )}
+        {tab === 'profit' && <ProfitAnalyzerTab key={dotSession?.user.id ?? 'guest'} accessToken={dotSession?.accessToken} onContextChange={handleContext} />}
+        {tab === 'pro' && (
+          <div className="stack">
+            <div className="pricing-grid">
+              <div className="plan">
+                <div>
+                  <span className="pill neutral">Free Forever</span>
+                  <h2 style={{ margin: '10px 0 4px' }}>Starter</h2>
+                  <div className="plan-price">₹0 <span>/ month</span></div>
+                </div>
+                <ul>
+                  <li>Courier &amp; SKU shipping label sorting (browser-side)</li>
+                  <li>4×6 thermal label auto-crop &amp; 4-per-A4 mode</li>
+                  <li>Daily SKU packing picklist CSV</li>
+                  <li>Sample Profit &amp; RTO Analyzer preview</li>
+                </ul>
+                <button type="button" className="btn" onClick={() => switchTab('labels')}>
+                  Use Free Tools
+                </button>
+              </div>
+
+              <div className="plan featured">
+                <div>
+                  <span className="pill good">Most Popular</span>
+                  <h2 style={{ margin: '10px 0 4px' }}>Seller Pro</h2>
+                  <div className="plan-price">₹{PRO_MONTHLY_INR} <span>/ month</span></div>
+                </div>
+                <ul>
+                  <li>Unlimited Meesho Payment, RTO &amp; Net Profit analysis</li>
+                  <li>Loss-making SKU alerts &amp; missing payout flags</li>
+                  <li>Cloud-saved SKU cost sheet across devices (Dot ID)</li>
+                  <li>Ask Dobal AI profit &amp; packing assistant</li>
+                  <li>Priority WhatsApp support</li>
+                </ul>
+                <ProCheckout key={dotSession?.user.id ?? 'guest'} accessToken={dotSession?.accessToken} onSignIn={signInForCheckout} />
+              </div>
+
+              <div className="plan">
+                <div>
+                  <span className="pill warn">Bundle</span>
+                  <h2 style={{ margin: '10px 0 4px' }}>Growth Suite</h2>
+                  <div className="plan-price">₹399 <span>/ month</span></div>
+                </div>
+                <ul>
+                  <li>Everything in Seller Pro</li>
+                  <li>Meesho Bulk Listing Studio (Excel workbook + image hosting)</li>
+                  <li>AI SEO titles, keywords &amp; bullet points via Dobal</li>
+                  <li>Multi-account seller profiles</li>
+                </ul>
+                <a
+                  className="btn"
+                  href="https://listing-studio.gonesharma033.workers.dev/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: 'none' }}
+                >
+                  Preview Listing Studio
+                </a>
+              </div>
+            </div>
+
+            <div className="notice">
+              Uploaded files and settlement calculations stay in your browser. Seller Pro sync stores only SKU identifiers and unit costs.
+            </div>
+          </div>
+        )}
+      </main>
+
+      <dot-ask-dobal app="dot-seller" title="Ask Dobal (Seller AI)" context={aiContext} />
+    </div>
+  );
+}

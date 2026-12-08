@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SellerSiteFooter, SellerSiteHeader, sellerRoutes } from '@/components/SellerSiteNavigation';
 import '../landing.css';
 
 export const metadata: Metadata = {
@@ -46,25 +47,7 @@ export default function MeeshoProfitCalculatorPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
       />
 
-      {/* Sticky Minimal Header */}
-      <header className="lp-header">
-        <div className="lp-wrap lp-header-inner">
-          <Link href="/" className="lp-brand">
-            <img src="/favicon.svg" alt="Dot Seller" width={30} height={30} />
-            <span>Dot Seller</span>
-          </Link>
-          <nav className="lp-nav" aria-label="Page sections">
-            <a href="#why">Why Analyze RTO</a>
-            <a href="#features">Features</a>
-            <a href="#how-it-works">How it works</a>
-            <a href="#who">Who it&apos;s for</a>
-            <a href="#faq">FAQ</a>
-          </nav>
-          <Link href="/?tab=profit" className="lp-btn primary sm">
-            Open Profit Analyzer ↗
-          </Link>
-        </div>
-      </header>
+      <SellerSiteHeader page="profit" />
 
       <main>
         {/* 2-Column Hero with Floating Profit/RTO Mini-App Visual */}
@@ -81,7 +64,7 @@ export default function MeeshoProfitCalculatorPage() {
               Upload your Meesho payment &amp; settlement sheet to see true net profit per SKU after RTO returns, customer return shipping, and unit costs—in under 30 seconds.
             </p>
             <div className="lp-actions">
-              <Link href="/?tab=profit" className="lp-btn primary">
+              <Link href={sellerRoutes.profitTool} className="lp-btn primary">
                 Analyze Settlement Sheet
               </Link>
               <a href="#how-it-works" className="lp-btn">
@@ -201,7 +184,7 @@ export default function MeeshoProfitCalculatorPage() {
               <li>Highlights negative-margin SKUs and orders with missing payouts.</li>
               <li>Save your SKU unit costs once and reuse them on every settlement upload.</li>
             </ul>
-            <Link href="/?tab=profit" className="lp-text-link">
+            <Link href={sellerRoutes.profitTool} className="lp-text-link">
               Open Profit &amp; RTO Analyzer →
             </Link>
           </div>
@@ -258,7 +241,7 @@ export default function MeeshoProfitCalculatorPage() {
               </li>
             </ol>
             <div style={{ textAlign: 'center' }}>
-              <Link href="/?tab=profit" className="lp-btn primary">
+              <Link href={sellerRoutes.profitTool} className="lp-btn primary">
                 Analyze Your Profit Now →
               </Link>
             </div>
@@ -328,27 +311,14 @@ export default function MeeshoProfitCalculatorPage() {
             <img src="/favicon.svg" alt="Dot Seller" width={52} height={52} />
             <h2>Stop guessing.<br />See your real Meesho profit.</h2>
             <p>Upload your settlement sheet and catch loss-making SKUs in seconds.</p>
-            <Link href="/?tab=profit" className="lp-btn primary">
+            <Link href={sellerRoutes.profitTool} className="lp-btn primary">
               Open Profit &amp; RTO Analyzer →
             </Link>
           </div>
         </section>
       </main>
 
-      <footer className="lp-wrap lp-footer">
-        <Link href="/" className="lp-brand" style={{ fontSize: 16 }}>
-          <img src="/favicon.svg" alt="" width={24} height={24} />
-          <span>Dot Seller</span>
-        </Link>
-        <span>Part of Dot Workspace · Browser-local seller toolkit</span>
-        <div className="lp-footer-links">
-          <Link href="/meesho-label-cropper">Label Cropper &amp; Sorter</Link>
-          <Link href="/?tab=profit">Profit &amp; RTO</Link>
-          <a href="https://dotworkspace.vercel.app/" target="_blank" rel="noopener noreferrer">
-            Dot Workspace ↗
-          </a>
-        </div>
-      </footer>
+      <SellerSiteFooter />
     </div>
   );
 }
