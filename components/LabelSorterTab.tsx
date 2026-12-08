@@ -307,11 +307,11 @@ export default function LabelSorterTab({
           }}
         >
           <Upload size={26} color="var(--accent)" aria-hidden="true" />
-          <strong>{busy ? progress : 'Drop Meesho shipping label PDFs here or browse files'}</strong>
+          <strong>Drop Meesho shipping label PDFs here or browse files</strong>
           <span>Multiple PDFs supported. Files stay in your browser.</span>
         </button>
 
-        <span className="sr-only" role="status">{busy ? progress : ''}</span>
+        <div role="status">{busy ? progress : ''}</div>
 
         <div className="controls">
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 500 }}>

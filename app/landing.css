@@ -727,3 +727,6 @@
   .lp-cropper { padding-inline: 12px; }
   .lp-cropper .dropzone { padding: 22px 12px; }
 }
+
+.lp-cropper .controls label { min-width: 0; }
+.lp-cropper .controls .select { min-width: 0; }
