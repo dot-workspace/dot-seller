@@ -22,6 +22,8 @@ export const DEFAULT_COURIERS = [
   'DTDC',
 ] as const;
 
+export const LAYOUT_PREF_KEY = 'dot_seller:default_layout:v1';
+
 export function loadCustomCouriers(): CustomCourier[] {
   if (typeof window === 'undefined') return [];
   try {

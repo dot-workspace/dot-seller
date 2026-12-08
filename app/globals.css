@@ -222,12 +222,13 @@ html, body {
 .kpi.bad .kpi-val { color: var(--bad); }
 
 .dropzone {
+  width: 100%; color: var(--ink); font: inherit;
   border: 2px dashed color-mix(in srgb, var(--accent) 32%, var(--line));
   border-radius: 18px; padding: 34px 20px; text-align: center;
   background: var(--surface-2); cursor: pointer; transition: all .15s;
 }
 .dropzone:hover, .dropzone.drag { border-color: var(--accent); background: var(--accent-soft); }
-.dropzone input { display: none; }
+.dropzone:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .dropzone strong { display: block; font-size: 15px; margin-top: 8px; }
 .dropzone span { font-size: 13px; color: var(--muted); }
 

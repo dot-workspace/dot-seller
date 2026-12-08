@@ -80,8 +80,8 @@ export default function LabelSorterTab({
 }: {
   customCouriers: CustomCourier[];
   defaultLayout: PageLayout;
-  onOpenCouriers: () => void;
-  onContextChange: (summaryText: string) => void;
+  onOpenCouriers?: () => void;
+  onContextChange?: (summaryText: string) => void;
   onLabelsSorted: (count: number) => Promise<void>;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -139,7 +139,7 @@ export default function LabelSorterTab({
       .slice(0, 5)
       .map((s) => `${s.sku} (${s.qty})`)
       .join(', ');
-    onContextChange(
+    onContextChange?.(
       `Tab: Label Sorter | Input Pages: ${next.inputPages} | Assigned: ${next.assignedLabels} | Unknown: ${next.unknownLabels} | Total Qty: ${next.totalQty} | Couriers: ${courierText} | Top SKUs: ${topSkus}`,
     );
   }
@@ -272,37 +272,46 @@ export default function LabelSorterTab({
 
   return (
     <div className="stack">
-      <div className="hero-bar">
-        <div>
-          <h1>Meesho Label Sorter &amp; SKU Picklist</h1>
-          <p>Sort labels by courier &amp; SKU, verify 100% page reconciliation, preview 4-per-A4 or 6-per-A4 sheets, and export a single PDF or courier ZIP.</p>
+      {onOpenCouriers && (
+        <div className="hero-bar">
+          <div>
+            <h1>Meesho Label Sorter &amp; SKU Picklist</h1>
+            <p>Sort labels by courier &amp; SKU, verify 100% page reconciliation, preview 4-per-A4 or 6-per-A4 sheets, and export a single PDF or courier ZIP.</p>
+          </div>
+          <button type="button" className="btn sm" onClick={onOpenCouriers}>
+            <SlidersHorizontal size={14} /> Delivery Partners ({customCouriers.length > 0 ? `+${customCouriers.length} Custom` : 'Default'})
+          </button>
         </div>
-        <button type="button" className="btn sm" onClick={onOpenCouriers}>
-          <SlidersHorizontal size={14} /> Delivery Partners ({customCouriers.length > 0 ? `+${customCouriers.length} Custom` : 'Default'})
-        </button>
-      </div>
+      )}
 
       <div className="card">
-        <div
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".pdf,application/pdf"
+          multiple
+          hidden
+          onChange={(e) => { void handleFiles(e.target.files); }}
+        />
+        <button
+          type="button"
           className={`dropzone${drag ? ' drag' : ''}`}
-          onClick={() => inputRef.current?.click()}
-          onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+          aria-disabled={busy}
+          onClick={() => { if (!busy) inputRef.current?.click(); }}
+          onDragOver={(e) => { e.preventDefault(); if (!busy) setDrag(true); }}
           onDragLeave={() => setDrag(false)}
-          onDrop={(e) => { e.preventDefault(); setDrag(false); handleFiles(e.dataTransfer.files); }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDrag(false);
+            if (!busy) void handleFiles(e.dataTransfer.files);
+          }}
         >
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".pdf,application/pdf"
-            multiple
-            onChange={(e) => {
-              void handleFiles(e.target.files);
-            }}
-          />
-          <Upload size={26} color="var(--accent)" />
-          <strong>{busy ? progress : 'Drop Meesho Shipping Label PDFs here (or click to browse)'}</strong>
-          <span>Supports multiple PDFs · Valmo, Shadowfax, Delhivery, XpressBees · Files never leave your browser</span>
-        </div>
+          <Upload size={26} color="var(--accent)" aria-hidden="true" />
+          <strong>{busy ? progress : 'Drop Meesho shipping label PDFs here or browse files'}</strong>
+          <span>Multiple PDFs supported. Files stay in your browser.</span>
+        </button>
+
+        <span className="sr-only" role="status">{busy ? progress : ''}</span>
 
         <div className="controls">
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 500 }}>

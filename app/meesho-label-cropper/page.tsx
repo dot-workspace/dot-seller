@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { SellerSiteFooter, SellerSiteHeader, sellerRoutes } from '@/components/SellerSiteNavigation';
+import { SellerSiteFooter, SellerSiteHeader } from '@/components/SellerSiteNavigation';
+import LandingLabelSorter from '@/components/LandingLabelSorter';
 import '../landing.css';
 
 export const metadata: Metadata = {
@@ -54,89 +54,12 @@ export default function MeeshoLabelCropperPage() {
       <SellerSiteHeader page="label" />
 
       <main>
-        {/* 2-Column Hero with Floating Mini-App Visual */}
-        <section className="lp-wrap lp-hero">
+        <section className="lp-wrap lp-cropper" id="label-sorter" aria-labelledby="cropper-title">
           <div className="lp-hero-copy">
-            <span className="lp-kicker">
-              <span className="lp-dot" /> FREE MEESHO DISPATCH TOOLKIT
-            </span>
-            <h1>
-              Mixed labels.<br />
-              One <span>clean stack.</span>
-            </h1>
-            <p>
-              Sort 100 to 500+ Meesho shipping labels by courier &amp; SKU in seconds. Auto-crop for 4×6 thermal printers or fit 4 or 6 labels per A4 page—without uploading a single file.
-            </p>
-            <div className="lp-actions">
-              <Link href={sellerRoutes.workspace} className="lp-btn primary">
-                Start Sorting Free
-              </Link>
-              <a href="#how-it-works" className="lp-btn">
-                See how it works ↗
-              </a>
-            </div>
-            <div className="lp-hero-note">
-              <span>✓</span> 100% browser-local. Zero uploads. Instant print-ready PDFs.
-            </div>
+            <h1 id="cropper-title">Free Meesho Label Cropper</h1>
+            <p>Drop your shipping label PDFs to crop and sort them by courier or SKU. Preview 4×6 thermal, 4-per-A4, or 6-per-A4 sheets before printing.</p>
           </div>
-
-          <div className="lp-visual" aria-label="Illustrative Dot Seller label sorter workspace">
-            <div className="lp-orbit lp-orbit-1" />
-            <div className="lp-orbit lp-orbit-2" />
-
-            <div className="lp-float-top">
-              <span className="lp-float-check">✓</span>
-              <div>
-                <b>498 / 498 Accounted</b>
-                <small>Pre-print reconciliation verified.</small>
-              </div>
-            </div>
-
-            <div className="lp-mini-app">
-              <div className="lp-mini-top">
-                <strong style={{ color: '#111827' }}>Dot Seller</strong>
-                <span className="lp-mini-pill">498 labels · 6 per A4 (83 sheets)</span>
-                <span className="lp-tag green">Ready</span>
-              </div>
-              <div className="lp-mini-body">
-                <div className="lp-mini-side">
-                  <span className="lp-mini-nav-active">Label Sorter</span>
-                  <span>Couriers &amp; Print</span>
-                  <span>Profit &amp; RTO</span>
-                  <span>AWB Picklist</span>
-                </div>
-                <div className="lp-mini-main">
-                  <strong style={{ fontSize: 13, color: '#111827' }}>Courier Split</strong>
-                  <div className="lp-mini-row">
-                    <span><b>Valmo</b> · VL0083412233755</span>
-                    <span className="lp-tag">249</span>
-                  </div>
-                  <div className="lp-mini-row">
-                    <span><b>Delhivery</b> · 149283710482</span>
-                    <span className="lp-tag">166</span>
-                  </div>
-                  <div className="lp-mini-row">
-                    <span><b>Shadowfax</b> · SF9023184712</span>
-                    <span className="lp-tag green">73</span>
-                  </div>
-                  <div className="lp-mini-row">
-                    <span><b>XpressBees + Custom</b></span>
-                    <span className="lp-tag amber">10</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="lp-float-bottom">
-              <small>PAPER SAVED WITH 6-PER-A4</small>
-              <strong>83% <span>less A4 paper used</span></strong>
-              <div className="lp-bar-multi"><i /><i /><i /></div>
-              <div style={{ fontSize: 11, color: '#6b7280' }}>
-                <span className="lp-dot" /> Valmo &nbsp;
-                <span className="lp-dot green" /> Delhivery &amp; Shadowfax
-              </div>
-            </div>
-          </div>
+          <LandingLabelSorter />
         </section>
 
         {/* Proof Strip */}
@@ -188,9 +111,9 @@ export default function MeeshoLabelCropperPage() {
               <li>Verify 100% of input pages with Pre-Print Reconciliation &amp; Unknown Review.</li>
               <li>Export every item&apos;s AWB / tracking number and SKU in one Picklist CSV.</li>
             </ul>
-            <Link href={sellerRoutes.workspace} className="lp-text-link">
+            <a href="#label-sorter" className="lp-text-link">
               Try it on your next Meesho PDF →
-            </Link>
+            </a>
           </div>
         </section>
 
@@ -232,7 +155,7 @@ export default function MeeshoLabelCropperPage() {
               <li>
                 <span className="lp-step-num">01</span>
                 <h3>Drop your Meesho label PDFs</h3>
-                <p>Upload one or multiple bulk shipping label PDFs. Add any extra delivery partners anytime under <b>Couriers &amp; Print</b>.</p>
+                <p>Drop one or more bulk shipping label PDFs into the cropper above. Add any extra delivery partners anytime under <b>Couriers &amp; Print</b>.</p>
               </li>
               <li>
                 <span className="lp-step-num">02</span>
@@ -246,9 +169,9 @@ export default function MeeshoLabelCropperPage() {
               </li>
             </ol>
             <div style={{ textAlign: 'center' }}>
-              <Link href={sellerRoutes.workspace} className="lp-btn primary">
+              <a href="#label-sorter" className="lp-btn primary">
                 Launch Meesho Label Cropper →
-              </Link>
+              </a>
             </div>
           </div>
         </section>
@@ -316,9 +239,9 @@ export default function MeeshoLabelCropperPage() {
             <img src="/favicon.svg" alt="Dot Seller" width={52} height={52} />
             <h2>Mixed labels in.<br />Clean courier stacks out.</h2>
             <p>Start sorting your Meesho shipping labels free—no installation needed.</p>
-            <Link href={sellerRoutes.workspace} className="lp-btn primary">
+            <a href="#label-sorter" className="lp-btn primary">
               Open Free Label Sorter →
-            </Link>
+            </a>
           </div>
         </section>
       </main>
