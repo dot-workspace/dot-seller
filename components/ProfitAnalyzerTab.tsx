@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Download, Sparkles, Upload } from 'lucide-react';
 import {
   buildProfitReport,
@@ -12,85 +12,27 @@ import {
   type RawOrderRow,
 } from '@/lib/profit-analyzer';
 
-type ProfitAccess = { pro: boolean; costs: Record<string, number> };
-const starterAccess: ProfitAccess = { pro: false, costs: {} };
+import type { ProfitAccess } from './useProfitAccess';
 
 const inr = (n: number) =>
   `${n < 0 ? '-' : ''}₹${Math.abs(Math.round(n)).toLocaleString('en-IN')}`;
 
-export default function ProfitAnalyzerTab({ accessToken, onContextChange }: {
-  accessToken?: string;
+export default function ProfitAnalyzerTab({ accessToken, access, verifyPro, onContextChange }: {
+  accessToken: string;
+  access: ProfitAccess;
+  verifyPro: () => Promise<boolean>;
   onContextChange: (summaryText: string) => void;
 }) {
-  const [access, setAccess] = useState<ProfitAccess>(starterAccess);
-  const [planError, setPlanError] = useState(false);
-  const requestVersion = useRef(0);
-  const refresh = useCallback(async () => {
-    if (!accessToken) return false;
-    const version = ++requestVersion.current;
-    try {
-      const response = await fetch('/api/seller/profit', {
-        headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store',
-      });
-      if (!response.ok) throw new Error('Plan check failed');
-      const result: ProfitAccess = await response.json();
-      if (version === requestVersion.current) {
-        setAccess(result);
-        setPlanError(false);
-      }
-      return result.pro;
-    } catch {
-      if (version === requestVersion.current) {
-        setAccess(starterAccess);
-        setPlanError(true);
-      }
-      return false;
-    }
-  }, [accessToken]);
-
-  useEffect(() => {
-    if (!accessToken) return;
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 10000);
-    const focus = () => void refresh();
-    window.addEventListener('focus', focus);
-    return () => {
-      requestVersion.current++;
-      window.clearInterval(timer);
-      window.removeEventListener('focus', focus);
-    };
-  }, [accessToken, refresh]);
-
   async function saveCost(sku: string, cost: number) {
     const response = await fetch('/api/seller/profit', {
       method: 'POST',
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ sku, cost }),
     });
-    if (response.status === 403) setAccess(starterAccess);
+    if (response.ok || response.status === 401 || response.status === 403) await verifyPro();
     if (!response.ok) throw new Error('SKU cost could not be synced.');
-    await refresh();
   }
 
-  return (
-    <Analyzer
-      key={access.pro ? 'pro' : 'starter'}
-      access={access}
-      planError={planError}
-      verifyPro={refresh}
-      saveCost={saveCost}
-      onContextChange={onContextChange}
-    />
-  );
-}
-
-function Analyzer({ access, planError, verifyPro, saveCost, onContextChange }: {
-  access: ProfitAccess;
-  planError: boolean;
-  verifyPro: () => Promise<boolean>;
-  saveCost: (sku: string, cost: number) => Promise<void>;
-  onContextChange: (summaryText: string) => void;
-}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [rows, setRows] = useState<RawOrderRow[]>([]);
@@ -192,8 +134,7 @@ function Analyzer({ access, planError, verifyPro, saveCost, onContextChange }: {
       <div className="hero-bar">
         <div>
           <h1>Meesho Payment, RTO & Profit Analyzer</h1>
-          <p>{access.pro ? 'Analyze your Meesho settlement file and sync unit costs across devices.' : 'Try the sample report. Real Excel analysis and cloud SKU costs require Seller Pro.'}</p>
-          {planError && <p role="status">Could not verify your plan. Sample preview is available.</p>}
+          <p>Analyze your Meesho settlement file and sync unit costs across devices.</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="button" className="btn" onClick={loadSample}>
@@ -208,7 +149,15 @@ function Analyzer({ access, planError, verifyPro, saveCost, onContextChange }: {
       </div>
 
       <div className="card">
-        {access.pro && <div
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".xlsx,.xls,.csv"
+          hidden
+          onChange={(e) => { void handleFile(e.target.files?.[0]); }}
+        />
+        <button
+          type="button"
           className={`dropzone${drag ? ' drag' : ''}`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
@@ -216,23 +165,15 @@ function Analyzer({ access, planError, verifyPro, saveCost, onContextChange }: {
           onDrop={(e) => {
             e.preventDefault();
             setDrag(false);
-            handleFile(e.dataTransfer.files?.[0]);
+            void handleFile(e.dataTransfer.files?.[0]);
           }}
         >
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            onChange={(e) => {
-              void handleFile(e.target.files?.[0]);
-            }}
-          />
-          <Upload size={26} color="#2563eb" />
+          <Upload size={26} color="#2563eb" aria-hidden="true" />
           <strong>
             {sourceName ? `Loaded: ${sourceName} (click to upload another file)` : 'Upload Meesho Payment Excel (.xlsx / .csv)'}
           </strong>
           <span>Excel analysis stays in your browser. SKU unit costs sync when you leave an edited field.</span>
-        </div>}
+        </button>
         {access.pro && pending && (
           <form
             className="stack"

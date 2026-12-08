@@ -63,6 +63,7 @@ export default function MeeshoProfitCalculatorPage() {
             <p>
               Upload your Meesho payment &amp; settlement sheet to see true net profit per SKU after RTO returns, customer return shipping, and unit costs—in under 30 seconds.
             </p>
+            <p className="lp-plan-note">Sign in with Dot ID and activate Seller Pro to analyze your own settlement files.</p>
             <div className="lp-actions">
               <Link href={sellerRoutes.profitTool} className="lp-btn primary">
                 Analyze Settlement Sheet

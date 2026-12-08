@@ -730,3 +730,5 @@
 
 .lp-cropper .controls label { min-width: 0; }
 .lp-cropper .controls .select { min-width: 0; }
+
+.lp-hero-copy p.lp-plan-note { margin-bottom: 16px; font-size: 14px; }
