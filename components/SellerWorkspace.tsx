@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BarChart3, Crown, Menu, Moon, PackageCheck, ShieldCheck, SlidersHorizontal, Sun, X } from 'lucide-react';
 import { defineAskDobal } from '@dot-workspace/ask-dobal';
-import { createDotIdClient, type DotSession } from '@dot-workspace/dot-id';
+import type { DotSession } from '@dot-workspace/dot-id';
 import LabelSorterTab from '@/components/LabelSorterTab';
 import ProfitAnalyzerTab from '@/components/ProfitAnalyzerTab';
 import CouriersSettingsTab from '@/components/CouriersSettingsTab';
@@ -46,7 +46,11 @@ const HERO_COPY: Record<Tab, { kicker: string; title: string; sub: string }> = {
   },
 };
 
-export default function SellerWorkspace() {
+export default function SellerWorkspace({ dotSession, onSignIn, onSignOut }: {
+  dotSession: DotSession;
+  onSignIn: () => void;
+  onSignOut: () => void;
+}) {
   const [requestedTab, setTab] = useState<Tab>('labels');
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
@@ -55,10 +59,7 @@ export default function SellerWorkspace() {
   const [aiContext, setAiContext] = useState(
     'User is on Dot Seller (Meesho Label Sorter & Profit/RTO Analyzer). No files uploaded yet.',
   );
-  const [dotSession, setDotSession] = useState<DotSession | null>(null);
-
-  const dotClient = useMemo(() => createDotIdClient({ appId: 'dot-seller' }), []);
-  const accessToken = dotSession?.accessToken;
+  const accessToken = dotSession.accessToken;
   const { access, pro, refresh } = useProfitAccess(accessToken, requestedTab === 'profit' || requestedTab === 'pro');
   const tab = requestedTab === 'profit' && !pro ? 'pro' : requestedTab;
   const checkingProfit = requestedTab === 'profit' && Boolean(accessToken) && !access;
@@ -80,14 +81,7 @@ export default function SellerWorkspace() {
     if (initialTab === 'pro' || initialTab === 'profit' || initialTab === 'couriers') {
       setTab(initialTab);
     }
-    const sync = (s: DotSession | null) => {
-      setDotSession(s);
-    };
-    sync(dotClient.getSession());
-    const unsub = dotClient.onAuthChange(sync);
-    dotClient.consumeCallback().then(sync);
-    return unsub;
-  }, [dotClient]);
+  }, []);
 
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -111,8 +105,8 @@ export default function SellerWorkspace() {
   }
 
   const recordActivity = useCallback(
-    (count = 0) => recordSellerActivity(dotSession?.accessToken, count),
-    [dotSession?.accessToken],
+    (count = 0) => recordSellerActivity(dotSession.accessToken, count),
+    [dotSession.accessToken],
   );
 
   useEffect(() => {
@@ -123,19 +117,12 @@ export default function SellerWorkspace() {
   const switchTab = useCallback((next: Tab) => {
     setTab(next);
     setMenuOpen(false);
-    if (typeof window !== 'undefined') window.scrollTo(0, 0);
+    const url = new URL(location.href);
+    if (next === 'labels') url.searchParams.delete('tab');
+    else url.searchParams.set('tab', next);
+    window.history.replaceState(window.history.state, '', url);
+    window.scrollTo(0, 0);
   }, []);
-
-  function signOut() {
-    dotClient.signOut();
-    window.location.replace('/');
-  }
-
-  function signInForCheckout() {
-    const returnTo = new URL(window.location.href);
-    returnTo.searchParams.set('tab', requestedTab === 'profit' ? 'profit' : 'pro');
-    dotClient.signIn({ returnTo: returnTo.href });
-  }
 
   const hero = HERO_COPY[tab];
 
@@ -158,19 +145,10 @@ export default function SellerWorkspace() {
           </Link>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          {dotSession ? (
-            <button type="button" className="btn sm" onClick={signOut}>
+            <button type="button" className="btn sm" onClick={onSignOut}>
               {dotSession.user.name} · Out
             </button>
-          ) : (
-            <button
-              type="button"
-              className="btn sm primary"
-              onClick={() => dotClient.signIn({ returnTo: window.location.href })}
-            >
-              Sign in
-            </button>
-          )}
+
           <button type="button" className="icon-btn" onClick={toggleTheme} aria-label="Toggle theme">
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
@@ -248,24 +226,15 @@ export default function SellerWorkspace() {
         </div>
 
         <div className="sidebar-footer">
-          {dotSession ? (
             <button
               type="button"
               className="btn sm"
               title={`Signed in as ${dotSession.user.email} — click to sign out`}
-              onClick={signOut}
+              onClick={onSignOut}
             >
               {dotSession.user.name} · Out
             </button>
-          ) : (
-            <button
-              type="button"
-              className="btn sm primary"
-              onClick={() => dotClient.signIn({ returnTo: window.location.href })}
-            >
-              Sign in (Dot ID)
-            </button>
-          )}
+
           <button type="button" className="icon-btn" onClick={toggleTheme} aria-label="Toggle theme">
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
@@ -318,7 +287,7 @@ export default function SellerWorkspace() {
           />
         )}
         {tab === 'profit' && accessToken && access?.status === 'ready' && (
-          <ProfitAnalyzerTab key={dotSession?.user.id} accessToken={accessToken} access={access.access}
+          <ProfitAnalyzerTab key={dotSession.user.id} accessToken={accessToken} access={access.access}
             verifyPro={refresh} onContextChange={handleContext} />
         )}
         {checkingProfit && <p className="card" role="status">Checking Seller Pro access…</p>}
@@ -364,9 +333,9 @@ export default function SellerWorkspace() {
                 ) : (
                   <>
                     {access?.status === 'error' && <p role="status">Could not verify Seller Pro. You can check again below.</p>}
-                    <ProCheckout key={dotSession?.user.id ?? 'guest'}
+                    <ProCheckout key={dotSession.user.id}
                       accessToken={access?.status === 'sign-in' ? undefined : accessToken}
-                      onSignIn={signInForCheckout}
+                      onSignIn={onSignIn}
                       onCheckAccess={refresh} />
                   </>
                 )}

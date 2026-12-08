@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import SellerWorkspace from '@/components/SellerWorkspace';
+import WorkspaceSignIn from '@/components/WorkspaceSignIn';
+import '../landing.css';
 
 export const metadata: Metadata = {
   title: 'Seller Workspace',
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function WorkspacePage() {
-  return <SellerWorkspace />;
+  return <WorkspaceSignIn />;
 }
