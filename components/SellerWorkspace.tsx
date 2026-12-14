@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { BarChart3, Crown, Menu, Moon, PackageCheck, ShieldCheck, SlidersHorizontal, Sun, X } from 'lucide-react';
+import { BarChart3, Crown, Layers, Menu, Moon, PackageCheck, ShieldCheck, SlidersHorizontal, Sun, X } from 'lucide-react';
 import { defineAskDobal } from '@dot-workspace/ask-dobal';
 import type { DotSession } from '@dot-workspace/dot-id';
 import LabelSorterTab from '@/components/LabelSorterTab';
 import ProfitAnalyzerTab from '@/components/ProfitAnalyzerTab';
 import CouriersSettingsTab from '@/components/CouriersSettingsTab';
+import MergePdfTab from '@/components/MergePdfTab';
 import ProCheckout from '@/components/ProCheckout';
 import { useProfitAccess } from '@/components/useProfitAccess';
 import {
@@ -20,7 +21,7 @@ import {
 import { PRO_MONTHLY_INR } from '@/lib/pro-checkout';
 import { recordSellerActivity } from '@/lib/seller-activity';
 
-type Tab = 'labels' | 'couriers' | 'profit' | 'pro';
+type Tab = 'labels' | 'merge' | 'couriers' | 'profit' | 'pro';
 
 
 const HERO_COPY: Record<Tab, { kicker: string; title: string; sub: string }> = {
@@ -28,6 +29,11 @@ const HERO_COPY: Record<Tab, { kicker: string; title: string; sub: string }> = {
     kicker: 'Browser-Side Shipping Toolkit',
     title: 'Sort Meesho Labels in Seconds',
     sub: 'Auto-crop 4×6 thermal, 4-per-A4, or 6-per-A4 sheets, preview before printing, and export courier ZIPs — zero file uploads.',
+  },
+  merge: {
+    kicker: 'Browser-Side PDF Toolkit',
+    title: 'Merge Multiple PDFs into One',
+    sub: 'Add several PDFs, drag them into the right order, pick page ranges, and download a single file — nothing is uploaded.',
   },
   couriers: {
     kicker: 'Delivery Partners & Print Setup',
@@ -78,7 +84,7 @@ export default function SellerWorkspace({ dotSession, onSignIn, onSignOut }: {
     }
     defineAskDobal();
     const initialTab = new URLSearchParams(window.location.search).get('tab');
-    if (initialTab === 'pro' || initialTab === 'profit' || initialTab === 'couriers') {
+    if (initialTab === 'pro' || initialTab === 'profit' || initialTab === 'couriers' || initialTab === 'merge') {
       setTab(initialTab);
     }
   }, []);
@@ -188,6 +194,13 @@ export default function SellerWorkspace({ dotSession, onSignIn, onSignOut }: {
           </button>
           <button
             type="button"
+            className={`nav-item${tab === 'merge' ? ' active' : ''}`}
+            onClick={() => switchTab('merge')}
+          >
+            <Layers size={17} /> Merge PDF
+          </button>
+          <button
+            type="button"
             className={`nav-item${tab === 'couriers' ? ' active' : ''}`}
             onClick={() => switchTab('couriers')}
           >
@@ -277,6 +290,7 @@ export default function SellerWorkspace({ dotSession, onSignIn, onSignOut }: {
             onLabelsSorted={recordActivity}
           />
         )}
+        {tab === 'merge' && <MergePdfTab onContextChange={handleContext} />}
         {tab === 'couriers' && (
           <CouriersSettingsTab
             customCouriers={customCouriers}
