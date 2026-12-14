@@ -2,6 +2,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { BarChart3, PackageCheck, Printer, ShieldCheck } from 'lucide-react';
 import { SellerSiteFooter, SellerSiteHeader, sellerRoutes } from '@/components/SellerSiteNavigation';
+import MarketplaceMarquee from '@/components/MarketplaceMarquee';
+import RelatedToolsStrip from '@/components/RelatedToolsStrip';
 import { PRO_MONTHLY_INR } from '@/lib/pro-checkout';
 import './landing.css';
 
@@ -116,6 +118,13 @@ export default function DotSellerHome() {
             </figure>
           </div>
         </section>
+
+        <MarketplaceMarquee label="Trusted workflow for Meesho, Flipkart & Amazon sellers across India" />
+
+        <RelatedToolsStrip
+          heading="All Seller Tools in One Suite"
+          subheading="Pick the exact workflow you need—from 6-on-A4 label printing and PDF merging to courier sorting and SKU-level profit analytics."
+        />
 
         <section id="tools" className="lp-wrap lp-section lp-home-guides">
           <div className="lp-heading">

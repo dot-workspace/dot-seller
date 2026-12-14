@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { SellerSiteFooter, SellerSiteHeader } from '@/components/SellerSiteNavigation';
 import LandingLabelSorter from '@/components/LandingLabelSorter';
+import MarketplaceMarquee from '@/components/MarketplaceMarquee';
+import RelatedToolsStrip from '@/components/RelatedToolsStrip';
 import '../landing.css';
 
 export const metadata: Metadata = {
@@ -61,6 +63,8 @@ export default function MeeshoLabelCropperPage() {
           </div>
           <LandingLabelSorter />
         </section>
+
+        <MarketplaceMarquee label="Works for Meesho, Flipkart & Amazon shipping labels across all major Indian couriers" />
 
         {/* Proof Strip */}
         <div className="lp-wrap">
@@ -232,6 +236,8 @@ export default function MeeshoLabelCropperPage() {
             ))}
           </div>
         </section>
+
+        <RelatedToolsStrip current="label" />
 
         {/* Final CTA */}
         <section className="lp-wrap">
