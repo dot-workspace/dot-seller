@@ -1,11 +1,17 @@
 # Dot Seller
 
-All-in-one Meesho & Indian E-commerce Seller Toolkit built on the Dot Workspace platform.
+All-in-one Meesho & Indian E-commerce Seller Toolkit built on the [Dot Workspace](https://dotworkspace.vercel.app/) platform.
 
-## Features (MVP)
-- **Label Sorter & SKU Picklist:** Multi-PDF browser-side sorting by Courier (Valmo, Shadowfax, Delhivery, XpressBees, etc.) & SKU, optional 4×6 thermal crop, courier split summary, and CSV packing picklist.
+## Live Tools
+- **Dot Seller Home:** [https://dot-seller.vercel.app/](https://dot-seller.vercel.app/)
+- **Free Meesho Label Cropper & Courier Sorter (4×6 Thermal, 4-on-A4 & 6-on-A4):** [https://dot-seller.vercel.app/meesho-label-cropper](https://dot-seller.vercel.app/meesho-label-cropper)
+- **Free Meesho Profit, RTO & Settlement Calculator:** [https://dot-seller.vercel.app/meesho-profit-calculator](https://dot-seller.vercel.app/meesho-profit-calculator)
+
+## Features
+- **Label Cropper, Courier Sorter & AWB Picklist:** 100% browser-side multi-PDF sorting by Courier (Valmo, Shadowfax, Delhivery, XpressBees, Ecom Express, BlueDart, DTDC + custom delivery partners with inline 1-click add for Unknown couriers) & SKU, 4×6 thermal crop, 4-per-A4 & 6-per-A4 layouts with live Page 1 preview, pre-print reconciliation check, ZIP per courier, and AWB packing picklist CSV.
+- **Merge PDF:** Combine multiple shipping label or invoice PDFs into one clean PDF locally in the browser with drag-and-drop ordering.
 - **Payment, RTO & Profit Analyzer:** Upload Meesho Payment/Settlement Excel (`.xlsx` / `.csv`) or try built-in sample data to see SKU-wise true net profit, RTO/Return %, and loss-making SKU alerts.
-- **Dot Workspace Connected:** Dot ID login, glassmorphism 9-dot app switcher, and context-aware Ask Dobal AI assistant.
+- **Dot Workspace Connected:** Dot ID login (Google & email), 9-dot app switcher, and context-aware Ask Dobal AI assistant.
 
 ## Local Development (Node 22)
 ```bash
