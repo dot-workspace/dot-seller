@@ -20,6 +20,11 @@ const COURIERS = [
   '+ Add Any Custom Partner',
 ] as const;
 
+// Repeat twice inside each half so every half is wider than 1920px+ desktop/ultrawide screens,
+// guaranteeing a 100% seamless infinite loop with zero empty gaps.
+const MARKETPLACE_HALF = [...MARKETPLACES, ...MARKETPLACES];
+const COURIER_HALF = [...COURIERS, ...COURIERS];
+
 export default function MarketplaceMarquee({
   label = 'Built for Indian e-commerce sellers & daily dispatch teams',
   showCouriers = true,
@@ -33,13 +38,13 @@ export default function MarketplaceMarquee({
         <p className="lp-marquee-caption">{label}</p>
       </div>
 
-      {/* Row 1: Moving Marketplaces (Meesho, Flipkart, Amazon, ...) */}
+      {/* Row 1: Seamless Infinite Moving Marketplaces */}
       <div className="lp-marquee-viewport">
         <div className="lp-marquee-track">
-          {[0, 1].map((dup) => (
-            <div className="lp-marquee-group" key={dup} aria-hidden={dup === 1}>
-              {MARKETPLACES.map((m) => (
-                <div className={`lp-market-pill tone-${m.tone}`} key={`${dup}-${m.name}`}>
+          {[0, 1].map((half) => (
+            <div className="lp-marquee-group" key={half} aria-hidden={half === 1}>
+              {MARKETPLACE_HALF.map((m, idx) => (
+                <div className={`lp-market-pill tone-${m.tone}`} key={`${half}-${idx}-${m.name}`}>
                   <span className="lp-market-mark" aria-hidden="true">{m.badge}</span>
                   <span className="lp-market-meta">
                     <strong>{m.name}</strong>
@@ -52,14 +57,14 @@ export default function MarketplaceMarquee({
         </div>
       </div>
 
-      {/* Row 2: Reverse-moving Courier Partners */}
+      {/* Row 2: Seamless Reverse-Moving Courier Partners */}
       {showCouriers && (
         <div className="lp-marquee-viewport lp-marquee-viewport-sub">
           <div className="lp-marquee-track reverse">
-            {[0, 1].map((dup) => (
-              <div className="lp-marquee-group" key={dup} aria-hidden={dup === 1}>
-                {COURIERS.map((courier) => (
-                  <span className="lp-courier-pill" key={`${dup}-${courier}`}>
+            {[0, 1].map((half) => (
+              <div className="lp-marquee-group" key={half} aria-hidden={half === 1}>
+                {COURIER_HALF.map((courier, idx) => (
+                  <span className="lp-courier-pill" key={`${half}-${idx}-${courier}`}>
                     <span className="lp-courier-dot" aria-hidden="true" />
                     {courier}
                   </span>

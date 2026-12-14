@@ -842,12 +842,12 @@
 .lp-marquee-track {
   display: flex;
   width: max-content;
-  animation: lp-marquee-scroll 28s linear infinite;
+  animation: lp-marquee-scroll 48s linear infinite;
   will-change: transform;
 }
 
 .lp-marquee-track.reverse {
-  animation: lp-marquee-scroll-rev 34s linear infinite;
+  animation: lp-marquee-scroll-rev 56s linear infinite;
 }
 
 .lp-marquee-viewport:hover .lp-marquee-track {
@@ -857,6 +857,7 @@
 .lp-marquee-group {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 14px;
   padding-right: 14px;
 }
