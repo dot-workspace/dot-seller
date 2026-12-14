@@ -8,19 +8,27 @@ import { sellerRoutes } from './SellerSiteNavigation';
 import { LAYOUT_PREF_KEY, loadCustomCouriers, saveCustomCouriers, type CustomCourier, type PageLayout } from '@/lib/label-sorter';
 import { recordSellerActivity } from '@/lib/seller-activity';
 
-export default function LandingLabelSorter() {
+export default function LandingLabelSorter({
+  initialLayout,
+}: {
+  initialLayout?: PageLayout;
+} = {}) {
   const [customCouriers, setCustomCouriers] = useState<CustomCourier[]>([]);
-  const [layout, setLayout] = useState<PageLayout>('single');
+  const [layout, setLayout] = useState<PageLayout>(initialLayout ?? 'single');
 
   useEffect(() => {
     setCustomCouriers(loadCustomCouriers());
+    if (initialLayout) {
+      setLayout(initialLayout);
+      return;
+    }
     try {
       const saved = localStorage.getItem(LAYOUT_PREF_KEY);
       if (saved === 'single' || saved === 'a4-4up' || saved === 'a4-6up') setLayout(saved);
     } catch {
       // Keep the default layout when storage is unavailable.
     }
-  }, []);
+  }, [initialLayout]);
 
   function handleAddCouriers(added: CustomCourier[]) {
     setCustomCouriers((prev) => {

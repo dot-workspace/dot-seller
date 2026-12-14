@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SellerSiteFooter, SellerSiteHeader, sellerRoutes } from '@/components/SellerSiteNavigation';
+import MarketplaceMarquee from '@/components/MarketplaceMarquee';
+import RelatedToolsStrip from '@/components/RelatedToolsStrip';
 import '../landing.css';
 
 export const metadata: Metadata = {
@@ -135,6 +137,8 @@ export default function MeeshoProfitCalculatorPage() {
             </div>
           </div>
         </section>
+
+        <MarketplaceMarquee label="Built for Meesho, Flipkart & Amazon sellers tracking real SKU profit & RTO" />
 
         {/* Proof Strip */}
         <div className="lp-wrap">
@@ -305,6 +309,8 @@ export default function MeeshoProfitCalculatorPage() {
             ))}
           </div>
         </section>
+
+        <RelatedToolsStrip current="profit" />
 
         {/* Final CTA */}
         <section className="lp-wrap">
