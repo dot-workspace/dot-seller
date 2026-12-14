@@ -76,6 +76,13 @@ export interface ParsedLabel {
   sku: string;
   qty: number;
   size: string;
+  rawText?: string;
+}
+
+export interface SuggestedCourier {
+  name: string;
+  keywords: string[];
+  matchedPages: number;
 }
 
 export const COURIER_OPTIONS = [
@@ -139,6 +146,68 @@ function detectCourier(text: string, customCouriers: CustomCourier[] = []): stri
     }
   }
   return 'Unknown';
+}
+
+const KNOWN_EXTRA_COURIERS: { name: string; keywords: string[]; pattern: RegExp }[] = [
+  { name: 'Ekart', keywords: ['EKART', 'E-KART', 'EKART LOGISTICS'], pattern: /\bE-?KART(?:\s*LOGISTICS)?\b/i },
+  { name: 'Amazon ATS', keywords: ['ATS', 'AMAZON TRANSPORTATION', 'AMAZON SHIPPING'], pattern: /\b(?:AMAZON\s+TRANSPORTATION|AMAZON\s+SHIPPING|ATSPL|ATS)\b/i },
+  { name: 'Shree Maruti', keywords: ['SHREE MARUTI', 'MARUTI COURIER'], pattern: /\b(?:SHREE\s*MARUTI|MARUTI\s*COURIER)\b/i },
+  { name: 'India Post', keywords: ['INDIA POST', 'SPEED POST'], pattern: /\b(?:INDIA\s*POST|SPEED\s*POST)\b/i },
+  { name: 'Trackon', keywords: ['TRACKON'], pattern: /\bTRACKON\b/i },
+  { name: 'Professional Courier', keywords: ['PROFESSIONAL COURIER', 'TPC'], pattern: /\b(?:PROFESSIONAL\s*COURIER|THE\s*PROFESSIONAL)\b/i },
+  { name: 'Gati', keywords: ['GATI', 'ALLCARGO GATI'], pattern: /\b(?:ALLCARGO\s*)?GATI\b/i },
+  { name: 'Safexpress', keywords: ['SAFEXPRESS'], pattern: /\bSAFEXPRESS\b/i },
+  { name: 'Smartr', keywords: ['SMARTR', 'SMARTR LOGISTICS'], pattern: /\bSMARTR(?:\s*LOGISTICS)?\b/i },
+  { name: 'Loadshare', keywords: ['LOADSHARE'], pattern: /\bLOADSHARE\b/i },
+  { name: 'Kerry Indev', keywords: ['KERRY INDEV', 'INDEV'], pattern: /\bKERRY\s*INDEV\b/i },
+  { name: 'Shiprocket', keywords: ['SHIPROCKET'], pattern: /\bSHIPROCKET\b/i },
+  { name: 'Shree Tirupati', keywords: ['SHREE TIRUPATI', 'TIRUPATI COURIER'], pattern: /\b(?:SHREE\s*)?TIRUPATI\s*COURIER\b/i },
+  { name: 'Anjani Courier', keywords: ['ANJANI', 'SHREE ANJANI'], pattern: /\b(?:SHREE\s*)?ANJANI(?:\s*COURIER)?\b/i },
+  { name: 'Aramex', keywords: ['ARAMEX'], pattern: /\bARAMEX\b/i },
+  { name: 'DHL', keywords: ['DHL'], pattern: /\bDHL\b/i },
+  { name: 'FedEx', keywords: ['FEDEX'], pattern: /\bFEDEX\b/i },
+  { name: 'Rivigo', keywords: ['RIVIGO'], pattern: /\bRIVIGO\b/i },
+];
+
+export function detectSuggestedCouriersFromUnknown(
+  labels: ParsedLabel[],
+  existingCustom: CustomCourier[] = [],
+): SuggestedCourier[] {
+  const existingNames = new Set([
+    ...DEFAULT_COURIERS.map((c) => c.toLowerCase()),
+    ...existingCustom.map((c) => c.name.toLowerCase()),
+  ]);
+  const counts = new Map<string, { name: string; keywords: string[]; matchedPages: number }>();
+
+  for (const label of labels) {
+    if (label.courier !== 'Unknown' || !label.rawText) continue;
+    for (const candidate of KNOWN_EXTRA_COURIERS) {
+      if (existingNames.has(candidate.name.toLowerCase())) continue;
+      if (candidate.pattern.test(label.rawText)) {
+        const cur = counts.get(candidate.name) ?? {
+          name: candidate.name,
+          keywords: candidate.keywords,
+          matchedPages: 0,
+        };
+        cur.matchedPages += 1;
+        counts.set(candidate.name, cur);
+        break;
+      }
+    }
+  }
+
+  return [...counts.values()].sort((a, b) => b.matchedPages - a.matchedPages);
+}
+
+export function reclassifyUnknownLabels(
+  labels: ParsedLabel[],
+  customCouriers: CustomCourier[],
+): ParsedLabel[] {
+  return labels.map((l) => {
+    if (l.courier !== 'Unknown' || !l.rawText) return l;
+    const nextCourier = detectCourier(l.rawText, customCouriers);
+    return nextCourier !== 'Unknown' ? { ...l, courier: nextCourier } : l;
+  });
 }
 
 function detectAwb(text: string): string {
@@ -248,6 +317,7 @@ export async function parseLabelPdfs(
         sku,
         qty,
         size,
+        rawText: text.slice(0, 1200),
       });
       processed += 1;
       onProgress?.(processed, totalPages);
