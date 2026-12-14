@@ -101,21 +101,113 @@ export default function DotSellerHome() {
     <div className="lp-page lp-site-home">
       <SellerSiteHeader page="home" />
       <main>
-        <section className="lp-home-masthead">
-          <div className="lp-wrap lp-home-masthead-inner">
-            <div>
-              <p className="lp-home-eyebrow">For Meesho sellers and packing teams</p>
-              <h1>From shipping labels to <span>SKU-level profit.</span></h1>
-              <p>Sort your labels for pickup, set up couriers and print layouts, and see what each SKU earns after returns.</p>
-              <div className="lp-actions">
-                <Link href={sellerRoutes.label} className="lp-btn primary">Try free Label Cropper</Link>
-                <Link href={sellerRoutes.workspace} className="lp-btn">Open workspace</Link>
+        <section className="lp-sb-hero">
+          <div className="lp-wrap lp-sb-hero-grid">
+            <div className="lp-sb-hero-copy">
+              <h1>
+                The Free Meesho<br />
+                Seller Toolkit:
+                <span>Label Crop, Sort &amp;<br />Profit Tracking</span>
+              </h1>
+              <p className="lp-sb-hero-sub">
+                Crop 4×6 thermal or 6-on-A4 shipping labels, auto-sort Valmo, Shadowfax, Delhivery &amp; XpressBees, merge bulk PDFs, and track SKU-level net profit after RTO — all from one free browser-local workspace.
+              </p>
+              <div className="lp-sb-hero-actions">
+                <Link href={sellerRoutes.workspace} className="lp-sb-primary-btn">
+                  Open Workspace <span aria-hidden="true">→</span>
+                </Link>
+                <Link href={sellerRoutes.label} className="lp-sb-ghost-btn">
+                  Sort Labels <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+              <div className="lp-sb-platform-row" aria-label="Supported e-commerce platforms">
+                <span className="lp-sb-plat meesho" title="Meesho">m</span>
+                <span className="lp-sb-plat flipkart" title="Flipkart">f</span>
+                <span className="lp-sb-plat amazon" title="Amazon India">a</span>
+                <span className="lp-sb-plat-label">Built for Meesho, Flipkart &amp; Amazon sellers</span>
               </div>
             </div>
-            <figure className="lp-home-screenshot lp-home-hero-shot">
-              <Image src="/screenshots/label-sorter.jpg" alt={guides[0].alt} width={guides[0].width} height={guides[0].height} priority sizes="(max-width: 800px) 100vw, 48vw" />
-              <figcaption>Dot Seller workspace · Synthetic label batch</figcaption>
-            </figure>
+
+            {/* Tilted 3D Dot Seller Dashboard Showcase (own real metrics & modules) */}
+            <div className="lp-sb-stage" aria-label="Dot Seller dashboard preview showing label sorting, 6-on-A4 paper savings, and SKU net profit">
+              <div className="lp-sb-dash">
+                <aside className="lp-sb-dash-side" aria-hidden="true">
+                  <div className="lp-sb-dash-brand">
+                    <img src="/favicon.svg" alt="" width={22} height={22} />
+                    <strong>Dot Seller</strong>
+                  </div>
+                  <div className="lp-sb-dash-group">DISPATCH SUITE</div>
+                  <div className="lp-sb-dash-item active">Label Sorter</div>
+                  <div className="lp-sb-dash-item">6 Labels / A4</div>
+                  <div className="lp-sb-dash-item">Merge PDF</div>
+                  <div className="lp-sb-dash-item">Couriers &amp; Print</div>
+                  <div className="lp-sb-dash-group">PRO ANALYTICS</div>
+                  <div className="lp-sb-dash-item">Profit &amp; RTO</div>
+                  <div className="lp-sb-dash-item">SKU Costs</div>
+                  <div className="lp-sb-dash-item">AWB Picklist CSV</div>
+                </aside>
+
+                <div className="lp-sb-dash-main">
+                  <div className="lp-sb-dash-head">
+                    <div>
+                      <small>DOT SELLER WORKSPACE</small>
+                      <h3>Dispatch &amp; Profit Overview</h3>
+                    </div>
+                    <span className="lp-sb-dash-pill">100% Browser-Local</span>
+                  </div>
+
+                  <div className="lp-sb-dash-kpis">
+                    <div className="lp-sb-kpi">
+                      <span className="lp-sb-kpi-label">Labels Reconciled</span>
+                      <strong>498 / 498</strong>
+                      <small className="good">0 missed · 361 SKUs</small>
+                    </div>
+                    <div className="lp-sb-kpi">
+                      <span className="lp-sb-kpi-label">Paper Saved (6-on-A4)</span>
+                      <strong className="blue">83%</strong>
+                      <small>83 sheets vs 498 raw</small>
+                    </div>
+                    <div className="lp-sb-kpi">
+                      <span className="lp-sb-kpi-label">Net Settlement Profit</span>
+                      <strong>₹1,48,620</strong>
+                      <small className="good">Delivered 81% · 146 orders</small>
+                    </div>
+                    <div className="lp-sb-kpi">
+                      <span className="lp-sb-kpi-label">RTO &amp; Return Rate</span>
+                      <strong className="warn">9.4%</strong>
+                      <small>2 loss-making SKUs flagged</small>
+                    </div>
+                  </div>
+
+                  <div className="lp-sb-dash-bottom">
+                    <div className="lp-sb-dash-panel">
+                      <div className="lp-sb-panel-title">Courier Dispatch Split</div>
+                      <div className="lp-sb-bar-row"><span>Valmo</span><i><b style={{ width: '78%' }} /></i><em>196</em></div>
+                      <div className="lp-sb-bar-row"><span>Shadowfax</span><i><b style={{ width: '54%', background: '#0ea5e9' }} /></i><em>134</em></div>
+                      <div className="lp-sb-bar-row"><span>Delhivery</span><i><b style={{ width: '40%', background: '#6366f1' }} /></i><em>98</em></div>
+                      <div className="lp-sb-bar-row"><span>XpressBees</span><i><b style={{ width: '28%', background: '#16a34a' }} /></i><em>70</em></div>
+                    </div>
+                    <div className="lp-sb-dash-panel">
+                      <div className="lp-sb-panel-title">Quick Exports</div>
+                      <div className="lp-sb-export-chip">✓ Sorted 6-on-A4 PDF</div>
+                      <div className="lp-sb-export-chip">✓ ZIP per Courier (4 PDFs)</div>
+                      <div className="lp-sb-export-chip">✓ AWB Picklist CSV</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="lp-wrap lp-sb-hero-foot">
+            <div className="lp-sb-meta-line">
+              <a href="#tools">Read the Meesho seller guide</a>
+              <span>·</span>
+              <span>100% Browser-Local · Zero PDF Uploads</span>
+            </div>
+            <div className="lp-sb-step-pill">
+              <span className="lp-dot" /> From Meesho Supplier Panel to Pickup-Ready, in Three Steps
+            </div>
           </div>
         </section>
 
