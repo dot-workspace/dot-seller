@@ -1,3 +1,6 @@
+import Link from 'next/link';
+import { sellerRoutes } from './SellerSiteNavigation';
+
 const MARKETPLACES = [
   { name: 'Meesho', tag: 'Labels · RTO · Profit', badge: 'M', tone: 'meesho' },
   { name: 'Flipkart', tag: 'PDF Crop & Merge', badge: 'F', tone: 'flipkart' },
@@ -63,12 +66,28 @@ export default function MarketplaceMarquee({
           <div className="lp-marquee-track reverse">
             {[0, 1].map((half) => (
               <div className="lp-marquee-group" key={half} aria-hidden={half === 1}>
-                {COURIER_HALF.map((courier, idx) => (
-                  <span className="lp-courier-pill" key={`${half}-${idx}-${courier}`}>
-                    <span className="lp-courier-dot" aria-hidden="true" />
-                    {courier}
-                  </span>
-                ))}
+                {COURIER_HALF.map((courier, idx) => {
+                  const isCustom = courier.startsWith('+');
+                  if (isCustom) {
+                    return (
+                      <Link
+                        href={sellerRoutes.couriers}
+                        className="lp-courier-pill highlight"
+                        key={`${half}-${idx}-${courier}`}
+                        tabIndex={half === 1 ? -1 : undefined}
+                      >
+                        <span className="lp-courier-plus" aria-hidden="true">+</span>
+                        Add Any Custom Partner
+                      </Link>
+                    );
+                  }
+                  return (
+                    <span className="lp-courier-pill" key={`${half}-${idx}-${courier}`}>
+                      <span className="lp-courier-dot" aria-hidden="true" />
+                      {courier}
+                    </span>
+                  );
+                })}
               </div>
             ))}
           </div>
