@@ -286,6 +286,7 @@ export default function SellerWorkspace({ dotSession, onSignIn, onSignOut }: {
             customCouriers={customCouriers}
             defaultLayout={defaultLayout}
             onOpenCouriers={() => switchTab('couriers')}
+            onAddCustomCouriers={(added) => handleChangeCouriers([...customCouriers, ...added])}
             onContextChange={handleContext}
             onLabelsSorted={recordActivity}
           />

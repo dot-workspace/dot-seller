@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
@@ -10,18 +10,23 @@ import {
   Eye,
   FileText,
   Grid2x2,
+  Plus,
   Scissors,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
 import {
   buildCourierZip,
   buildSortedPdf,
+  detectSuggestedCouriersFromUnknown,
   getAllCourierOptions,
   parseLabelPdfs,
   picklistToCsv,
+  reclassifyUnknownLabels,
   renderPreviewSheetDataUrl,
+  saveCustomCouriers,
   summarizeLabels,
   type CustomCourier,
   type LabelSummary,
@@ -75,12 +80,14 @@ export default function LabelSorterTab({
   customCouriers,
   defaultLayout,
   onOpenCouriers,
+  onAddCustomCouriers,
   onContextChange,
   onLabelsSorted,
 }: {
   customCouriers: CustomCourier[];
   defaultLayout: PageLayout;
   onOpenCouriers?: () => void;
+  onAddCustomCouriers?: (added: CustomCourier[]) => void;
   onContextChange?: (summaryText: string) => void;
   onLabelsSorted: (count: number) => Promise<void>;
 }) {
@@ -99,8 +106,22 @@ export default function LabelSorterTab({
   const [showPreview, setShowPreview] = useState(false);
   const [previewUrl, setPreviewUrl] = useState('');
   const [previewBusy, setPreviewBusy] = useState(false);
+  const [inlinePartnerName, setInlinePartnerName] = useState('');
+  const [inlineBannerNote, setInlineBannerNote] = useState('');
+  const [localAddedCouriers, setLocalAddedCouriers] = useState<CustomCourier[]>([]);
 
-  const courierOptions = useMemo(() => getAllCourierOptions(customCouriers), [customCouriers]);
+  const effectiveCouriers = useMemo(() => {
+    const map = new Map<string, CustomCourier>();
+    for (const c of customCouriers) map.set(c.name.toLowerCase(), c);
+    for (const c of localAddedCouriers) map.set(c.name.toLowerCase(), c);
+    return [...map.values()];
+  }, [customCouriers, localAddedCouriers]);
+
+  const courierOptions = useMemo(() => getAllCourierOptions(effectiveCouriers), [effectiveCouriers]);
+  const suggestedUnknownCouriers = useMemo(
+    () => (summary ? detectSuggestedCouriersFromUnknown(summary.labels, effectiveCouriers) : []),
+    [summary, effectiveCouriers],
+  );
 
   useEffect(() => {
     setLayout(defaultLayout);
@@ -158,8 +179,9 @@ export default function LabelSorterTab({
       const res = await parseLabelPdfs(
         pdfs,
         (done, total) => setProgress(`Scanning label ${done} of ${total}…`),
-        customCouriers,
+        effectiveCouriers,
       );
+      setInlineBannerNote('');
       setBuffers(res.buffers);
       setSummary(res.summary);
       setFlaggedKeys(
@@ -205,6 +227,59 @@ export default function LabelSorterTab({
     const nextSummary = summarizeLabels(updatedLabels, summary.inputPages);
     setSummary(nextSummary);
     updateAiContext(nextSummary);
+  }
+
+  function addPartnersInline(partners: { name: string; keywords?: string[] }[]) {
+    const existingLower = new Set(courierOptions.map((c) => c.toLowerCase()));
+    const fresh: CustomCourier[] = [];
+    for (const p of partners) {
+      const cleanName = p.name.trim();
+      if (!cleanName || existingLower.has(cleanName.toLowerCase())) continue;
+      existingLower.add(cleanName.toLowerCase());
+      const kws = (p.keywords && p.keywords.length > 0 ? p.keywords : [cleanName])
+        .map((k) => k.trim())
+        .filter(Boolean);
+      fresh.push({
+        id: `cc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: cleanName,
+        keywords: kws.length ? kws : [cleanName],
+      });
+    }
+    if (!fresh.length) {
+      setInlineBannerNote('That delivery partner is already in your list.');
+      return;
+    }
+
+    const mergedCouriers = [...effectiveCouriers, ...fresh];
+    if (onAddCustomCouriers) {
+      onAddCustomCouriers(fresh);
+    } else {
+      setLocalAddedCouriers((prev) => [...prev, ...fresh]);
+      saveCustomCouriers(mergedCouriers);
+    }
+
+    if (summary) {
+      const beforeUnknown = summary.unknownLabels;
+      const reclassified = reclassifyUnknownLabels(summary.labels, mergedCouriers);
+      const nextSummary = summarizeLabels(reclassified, summary.inputPages);
+      setSummary(nextSummary);
+      updateAiContext(nextSummary);
+      const moved = beforeUnknown - nextSummary.unknownLabels;
+      const names = fresh.map((f) => f.name).join(', ');
+      setInlineBannerNote(
+        moved > 0
+          ? `Added ${names} to your delivery partners and re-sorted ${moved} label${moved > 1 ? 's' : ''} out of Unknown!`
+          : `Added ${names} to your delivery partners! You can now assign it in the dropdown below or use it on future uploads.`,
+      );
+    }
+  }
+
+  function handleInlinePartnerSubmit(e: FormEvent) {
+    e.preventDefault();
+    const clean = inlinePartnerName.trim();
+    if (!clean) return;
+    addPartnersInline([{ name: clean, keywords: [clean] }]);
+    setInlinePartnerName('');
   }
 
   const reviewLabels = useMemo(() => {
@@ -562,7 +637,7 @@ export default function LabelSorterTab({
             </div>
           </div>
 
-          {/* Unknown / Needs Review Manual Reassignment */}
+          {/* Unknown / Needs Review Manual Reassignment + Inline Add New Delivery Partner Prompt */}
           {reviewLabels.length > 0 && (
             <div className="card">
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
@@ -575,6 +650,99 @@ export default function LabelSorterTab({
                   </p>
                 </div>
               </div>
+
+              {(summary.unknownLabels > 0 || inlineBannerNote) && (
+                <div
+                  style={{
+                    marginBottom: 14,
+                    padding: 14,
+                    borderRadius: 14,
+                    background: 'var(--accent-soft)',
+                    border: '1px solid color-mix(in srgb, var(--accent) 28%, transparent)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10,
+                  }}
+                >
+                  {summary.unknownLabels > 0 && (
+                    <>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                        <Sparkles size={17} color="var(--accent)" style={{ marginTop: 2, flexShrink: 0 }} />
+                        <div>
+                          <strong style={{ fontSize: 13.5, color: 'var(--ink)' }}>
+                            {suggestedUnknownCouriers.length > 0
+                              ? `We found ${suggestedUnknownCouriers.length} delivery partner${suggestedUnknownCouriers.length > 1 ? 's' : ''} not in your list — would you like to add ${suggestedUnknownCouriers.length > 1 ? 'them' : 'it'} now?`
+                              : 'Found Unknown labels from a delivery partner not in your list? Add it right here!'}
+                          </strong>
+                          <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 2 }}>
+                            No need to go to Couriers &amp; Print — add the partner here and we&apos;ll save it and re-sort this batch immediately.
+                          </div>
+                        </div>
+                      </div>
+
+                      {suggestedUnknownCouriers.length > 0 && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                          {suggestedUnknownCouriers.map((s) => (
+                            <button
+                              key={s.name}
+                              type="button"
+                              className="btn sm primary"
+                              onClick={() => addPartnersInline([{ name: s.name, keywords: s.keywords }])}
+                            >
+                              <Plus size={13} /> Add {s.name} ({s.matchedPages} {s.matchedPages > 1 ? 'pages' : 'page'})
+                            </button>
+                          ))}
+                          {suggestedUnknownCouriers.length > 1 && (
+                            <button
+                              type="button"
+                              className="btn sm"
+                              onClick={() =>
+                                addPartnersInline(
+                                  suggestedUnknownCouriers.map((s) => ({ name: s.name, keywords: s.keywords })),
+                                )
+                              }
+                            >
+                              <Plus size={13} /> Add All ({suggestedUnknownCouriers.length}) &amp; Re-Sort
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      <form
+                        onSubmit={handleInlinePartnerSubmit}
+                        style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}
+                      >
+                        <input
+                          className="input"
+                          type="text"
+                          placeholder="Type new delivery partner name (e.g. Ekart, Shree Maruti)..."
+                          value={inlinePartnerName}
+                          onChange={(e) => setInlinePartnerName(e.target.value)}
+                          style={{ flex: '1 1 220px', background: 'var(--surface)' }}
+                        />
+                        <button type="submit" className="btn sm primary" disabled={!inlinePartnerName.trim()}>
+                          <Plus size={13} /> Add &amp; Re-Sort
+                        </button>
+                      </form>
+                    </>
+                  )}
+
+                  {inlineBannerNote && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 7,
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: 'var(--good)',
+                      }}
+                    >
+                      <CheckCircle2 size={15} /> {inlineBannerNote}
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="table-scroll">
                 <table>
                   <thead>

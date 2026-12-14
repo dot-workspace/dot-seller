@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { createDotIdClient } from '@dot-workspace/dot-id';
 import LabelSorterTab from './LabelSorterTab';
 import { sellerRoutes } from './SellerSiteNavigation';
-import { LAYOUT_PREF_KEY, loadCustomCouriers, type CustomCourier, type PageLayout } from '@/lib/label-sorter';
+import { LAYOUT_PREF_KEY, loadCustomCouriers, saveCustomCouriers, type CustomCourier, type PageLayout } from '@/lib/label-sorter';
 import { recordSellerActivity } from '@/lib/seller-activity';
 
 export default function LandingLabelSorter() {
@@ -22,11 +22,20 @@ export default function LandingLabelSorter() {
     }
   }, []);
 
+  function handleAddCouriers(added: CustomCourier[]) {
+    setCustomCouriers((prev) => {
+      const next = [...prev, ...added];
+      saveCustomCouriers(next);
+      return next;
+    });
+  }
+
   return (
     <>
       <LabelSorterTab
         customCouriers={customCouriers}
         defaultLayout={layout}
+        onAddCustomCouriers={handleAddCouriers}
         onLabelsSorted={(count) =>
           recordSellerActivity(createDotIdClient({ appId: 'dot-seller' }).getSession()?.accessToken, count)
         }
