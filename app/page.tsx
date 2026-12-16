@@ -63,24 +63,36 @@ const guides = [
 
 const questions = [
   {
-    question: 'Do I need to sign in to crop Meesho shipping labels?',
-    answer: 'The public Label Cropper is free and opens without sign-in. Sign in with Dot ID to open the workspace, where you can manage custom couriers and default print layouts.',
+    question: 'Do I need to sign in to crop, sort, or merge Meesho shipping labels?',
+    answer: 'No. Label Cropper, 6-on-A4, Courier Label Sorter, and Merge PDF are all 100% free and work directly in your browser without signing in. Sign in with Dot ID to save custom couriers, default layouts, and access Profit & RTO.',
   },
   {
-    question: 'Can I print Meesho labels on a thermal printer or regular A4 paper?',
-    answer: 'Yes. Select 4×6 thermal for one label per page, or choose four or six labels per A4 sheet. Preview your layout before downloading the PDF.',
+    question: 'How much paper do I save by printing 6 Meesho labels on 1 A4 sheet?',
+    answer: 'Raw Meesho PDFs print 1 label per A4 sheet (600 orders = 600 sheets). With 4-per-A4 you use 150 sheets (75% saved). With 6-per-A4 (2×3 grid) you use only 100 sheets—saving 83% on A4 paper with clean dashed cut guides and crisp scannable barcodes.',
   },
   {
-    question: 'How do I add a courier that Dot Seller does not recognize?',
-    answer: 'Open Couriers & Print and add the courier name and the text printed on its labels as match keywords. You can assign any remaining Unknown labels in the sorter before downloading.',
+    question: 'Which courier partners does Dot Seller auto-sort, and what if one is Unknown?',
+    answer: 'Dot Seller auto-detects Valmo, Shadowfax, Delhivery, XpressBees, Ecom Express, BlueDart, and DTDC out of the box. If any label lands in Unknown, Dot Seller shows an inline prompt where you can click "+ Add & Re-Sort" for detected couriers (like Ekart, India Post, Shree Maruti) or add your own custom courier immediately without re-uploading.',
   },
   {
-    question: 'What does the AWB packing picklist contain?',
-    answer: 'The CSV includes tracking numbers, SKUs, sizes, quantities, couriers, and the source file and page. Use it to pick products and match them to labels.',
+    question: 'How does Pre-Print Reconciliation prevent missing parcels?',
+    answer: 'Before printing, Dot Seller checks Total Input PDF Pages = Assigned Couriers + Unknown. Every Unknown page is shown with its exact source page number and AWB tracking number so you can verify 100% of orders before pickup arrives.',
+  },
+  {
+    question: 'Can I merge multiple Meesho, Flipkart, and Amazon label PDFs into one file?',
+    answer: 'Yes. Open Merge PDF, drop 2 or more PDFs, drag-and-drop to reorder them, optionally enter custom page ranges (like "1-5, 8"), and download one lossless combined PDF with zero watermarks.',
+  },
+  {
+    question: 'Can I download a separate PDF for each courier partner and an AWB Picklist?',
+    answer: 'Yes. Click "ZIP per Courier" to download individual print-ready PDFs for Valmo, Shadowfax, Delhivery, XpressBees, and any custom courier—along with an item-by-item AWB Packing Picklist CSV (tracking number, SKU, size, qty, courier, and page number).',
+  },
+  {
+    question: 'Can I preview 4-per-A4 vs 6-per-A4 before printing?',
+    answer: 'Yes. Dot Seller renders a live Page 1 preview using your actual uploaded labels so you can visually verify spacing, cut guides, and readability before hitting Print.',
   },
   {
     question: 'Which files do I need for Profit & RTO?',
-    answer: 'Use a Meesho Payment or Settlement export in XLSX, XLS or CSV format. Add your unit costs by SKU so the report can calculate net profit.',
+    answer: 'Use a Meesho Payment or Settlement export in XLSX, XLS or CSV format. Add your unit costs by SKU so the report can calculate true net profit after RTO and customer returns.',
   },
   {
     question: 'How do I activate Seller Pro after paying?',
@@ -88,17 +100,27 @@ const questions = [
   },
   {
     question: 'Where are my shipping PDFs and settlement files processed?',
-    answer: 'The files are processed on your device in your browser. Seller Pro can sync SKU unit costs to your account so you can reuse those costs across devices.',
-  },
-  {
-    question: 'What is the difference between RTO and a customer return?',
-    answer: 'RTO means an order was returned to origin without being delivered. A customer return happens after delivery. Review both in the report to see how they affect payouts and margins.',
+    answer: 'All PDF cropping, sorting, merging, and settlement calculations run 100% locally inside your browser. Your customer addresses, AWB barcodes, and order files are never uploaded to external servers.',
   },
 ] as const;
+
+const HOME_FAQ_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: questions.map((item) => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: { '@type': 'Answer', text: item.answer },
+  })),
+};
 
 export default function DotSellerHome() {
   return (
     <div className="lp-page lp-site-home">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(HOME_FAQ_JSON_LD) }}
+      />
       <SellerSiteHeader page="home" />
       <main>
         <section className="lp-sb-hero">
@@ -217,6 +239,75 @@ export default function DotSellerHome() {
           heading="All Seller Tools in One Suite"
           subheading="Pick the exact workflow you need—from 6-on-A4 label printing and PDF merging to courier sorting and SKU-level profit analytics."
         />
+
+        {/* Consolidated Paper & Time Savings Math */}
+        <section className="lp-wrap lp-section lp-split" id="savings">
+          <div className="lp-metric-card">
+            <span className="lp-kicker">PAPER &amp; TIME SAVINGS (600 ORDERS)</span>
+            <h3>Save 83% paper &amp; 60+ minutes every day.</h3>
+            <div className="lp-meter-row">
+              <span><b>1 Label / A4</b> (Raw Meesho PDF)</span>
+              <span className="lp-meter-track"><i style={{ width: '100%', background: '#94a3b8' }} /></span>
+              <strong>600 sheets</strong>
+            </div>
+            <div className="lp-meter-row">
+              <span><b>4 Labels / A4</b> (2×2 Grid)</span>
+              <span className="lp-meter-track"><i style={{ width: '25%' }} /></span>
+              <strong>150 sheets</strong>
+            </div>
+            <div className="lp-meter-row">
+              <span><b>6 Labels / A4</b> (2×3 Grid)</span>
+              <span className="lp-meter-track"><i style={{ width: '17%', background: '#16a34a' }} /></span>
+              <strong style={{ color: '#15803d' }}>100 sheets</strong>
+            </div>
+            <div className="lp-meter-total">
+              <span>Sort &amp; reconcile 498 labels</span>
+              <strong>&lt; 10 sec · 0 missed</strong>
+            </div>
+          </div>
+
+          <div className="lp-section-copy">
+            <span className="lp-kicker">WHAT EVERY FEATURE DOES FOR YOU</span>
+            <h2>Built from real daily Meesho dispatch &amp; warehouse pain points.</h2>
+            <p>
+              Bulk Meesho PDFs arrive with Valmo, Shadowfax, Delhivery, and XpressBees jumbled together—plus half an A4 sheet of wasted whitespace on every single page.
+            </p>
+            <ul className="lp-checks">
+              <li><b>Label Cropper &amp; 6-on-A4:</b> Auto-crops margins for 4×6 thermal rolls or fits 4 or 6 crisp labels per A4 sheet with dashed cut guides and a live Page 1 preview.</li>
+              <li><b>Courier Sorter + Reconciliation:</b> Auto-groups by courier &amp; SKU, verifies 100% of pages before printing, and lets you add any Unknown courier inline in 1 click.</li>
+              <li><b>Merge Label PDFs:</b> Combines multiple Meesho, Flipkart &amp; Amazon PDFs with drag-and-drop order and custom page ranges (<code>1-5, 8</code>)—100% lossless.</li>
+            </ul>
+            <Link href={sellerRoutes.sixOnA4} className="lp-text-link">
+              Try 6-on-A4 Label Printing right now →
+            </Link>
+          </div>
+        </section>
+
+        {/* Detailed Feature Cards (All 4 Dispatch Modules + Privacy) */}
+        <section className="lp-wrap lp-section" id="features">
+          <div className="lp-heading">
+            <span className="lp-kicker">EVERY TOOL EXPLAINED</span>
+            <h2>Fast, focused tools—zero clutter when you&apos;re packing.</h2>
+            <p>Each tool page opens straight to the drop box so your packing team can finish in seconds.</p>
+          </div>
+          <div className="lp-feature-grid">
+            <article className="lp-feature-card">
+              <div className="lp-icon-badge">⊞</div>
+              <h3>6 Labels on 1 A4 Sheet (Save 83%)</h3>
+              <p>Even 4-on-A4 leaves unused paper. Our 2×3 grid packs 6 scannable labels per A4 sheet with dashed cut guides and live Page 1 preview.</p>
+            </article>
+            <article className="lp-feature-card">
+              <div className="lp-icon-badge mint">✓</div>
+              <h3>Courier Sorter &amp; 1-Click Custom Partners</h3>
+              <p>Auto-groups Valmo, Shadowfax, Delhivery, XpressBees, Ecom Express, BlueDart &amp; DTDC—plus detects new couriers in Unknown so you can add &amp; re-sort in 1 click.</p>
+            </article>
+            <article className="lp-feature-card">
+              <div className="lp-icon-badge peach">⇅</div>
+              <h3>Merge Multiple Label PDFs</h3>
+              <p>Combine morning, afternoon, or multi-store Meesho, Flipkart &amp; Amazon PDFs into one file with drag reordering and page range selection.</p>
+            </article>
+          </div>
+        </section>
 
         <section id="tools" className="lp-wrap lp-section lp-home-guides">
           <div className="lp-heading">

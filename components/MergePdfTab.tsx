@@ -1,17 +1,21 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   ArrowDown,
   ArrowDownAZ,
+  ArrowLeft,
   ArrowUp,
   ArrowUpAZ,
   CheckCircle2,
+  ChevronRight,
   Download,
   FilePlus2,
   GripVertical,
   Layers,
   Plus,
+  Scissors,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -23,6 +27,15 @@ import {
   parsePageRange,
   type MergeItem,
 } from '@/lib/pdf-merge';
+import { setPendingSortFile } from '@/lib/pending-pdf-handoff';
+
+interface MergedResult {
+  file: File;
+  fileName: string;
+  pageCount: number;
+  sourceCount: number;
+  size: number;
+}
 
 function triggerDownload(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -48,9 +61,12 @@ function sanitizeFileName(raw: string): string {
 
 export default function MergePdfTab({
   onContextChange,
+  onContinueToSort,
 }: {
   onContextChange?: (summaryText: string) => void;
+  onContinueToSort?: (file: File) => void;
 }) {
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<MergeItem[]>([]);
   const [rejected, setRejected] = useState<string[]>([]);
@@ -61,6 +77,7 @@ export default function MergePdfTab({
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
+  const [mergedResult, setMergedResult] = useState<MergedResult | null>(null);
   const [outputName, setOutputName] = useState(defaultOutputName());
 
   const totals = useMemo(() => {
@@ -88,6 +105,7 @@ export default function MergePdfTab({
   function commit(next: MergeItem[]) {
     setItems(next);
     setDone('');
+    setMergedResult(null);
     publishContext(next);
   }
 
@@ -191,14 +209,93 @@ export default function MergePdfTab({
       const copy = new Uint8Array(bytes.length);
       copy.set(bytes);
       const fileName = sanitizeFileName(outputName);
-      triggerDownload(new Blob([copy], { type: 'application/pdf' }), fileName);
-      setDone(`Done! Downloaded ${fileName} — ${totals.pages} pages from ${items.length} PDFs (${formatBytes(copy.length)}).`);
+      const mergedFile = new File([copy], fileName, { type: 'application/pdf' });
+      setMergedResult({
+        file: mergedFile,
+        fileName,
+        pageCount: totals.pages,
+        sourceCount: items.length,
+        size: copy.length,
+      });
+      setDone(`Merged ${totals.pages} pages from ${items.length} PDFs (${formatBytes(copy.length)}).`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not merge these PDFs.');
     } finally {
       setBusy(false);
       setProgress('');
     }
+  }
+
+  function handleDownloadMerged() {
+    if (!mergedResult) return;
+    triggerDownload(mergedResult.file, mergedResult.fileName);
+  }
+
+  function handleContinueToLabelSort() {
+    if (!mergedResult) return;
+    if (onContinueToSort) {
+      onContinueToSort(mergedResult.file);
+      return;
+    }
+    setPendingSortFile(mergedResult.file);
+    router.push('/meesho-label-cropper');
+  }
+
+  if (mergedResult) {
+    return (
+      <div className="merge-done-shell">
+        <div className="merge-done-hero">
+          <div className="merge-done-badge">
+            <CheckCircle2 size={18} />
+            <span>
+              {mergedResult.pageCount} pages from {mergedResult.sourceCount} PDFs · {formatBytes(mergedResult.size)}
+            </span>
+          </div>
+          <h2>PDFs have been merged!</h2>
+          <p className="merge-done-filename">{mergedResult.fileName}</p>
+
+          <div className="merge-done-actions">
+            <button
+              type="button"
+              className="merge-done-back"
+              aria-label="Back to Merge PDF list"
+              title="Back to file list"
+              onClick={() => setMergedResult(null)}
+            >
+              <ArrowLeft size={18} />
+            </button>
+            <button
+              type="button"
+              className="merge-done-download"
+              onClick={handleDownloadMerged}
+            >
+              <Download size={20} />
+              Download merged PDF
+            </button>
+          </div>
+        </div>
+
+        <div className="merge-continue-card">
+          <h3>Continue to...</h3>
+          <button
+            type="button"
+            className="merge-continue-option"
+            onClick={handleContinueToLabelSort}
+          >
+            <span className="merge-continue-icon" aria-hidden="true">
+              <Scissors size={20} />
+            </span>
+            <span className="merge-continue-copy">
+              <strong>Continue with Label Sorting &amp; Cropping</strong>
+              <small>
+                Auto-sort this merged PDF by courier &amp; SKU, crop 4×6 thermal or 6-on-A4, and export AWB picklist — without re-uploading.
+              </small>
+            </span>
+            <ChevronRight size={20} className="merge-continue-arrow" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -456,7 +553,7 @@ export default function MergePdfTab({
                   </>
                 ) : (
                   <>
-                    <Download size={15} /> Merge {items.length} PDFs &amp; Download
+                    <Layers size={15} /> Merge {items.length} PDFs
                   </>
                 )}
               </button>

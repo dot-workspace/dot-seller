@@ -9,6 +9,7 @@ import LabelSorterTab from '@/components/LabelSorterTab';
 import ProfitAnalyzerTab from '@/components/ProfitAnalyzerTab';
 import CouriersSettingsTab from '@/components/CouriersSettingsTab';
 import MergePdfTab from '@/components/MergePdfTab';
+import { setPendingSortFile } from '@/lib/pending-pdf-handoff';
 import ProCheckout from '@/components/ProCheckout';
 import { useProfitAccess } from '@/components/useProfitAccess';
 import {
@@ -291,7 +292,15 @@ export default function SellerWorkspace({ dotSession, onSignIn, onSignOut }: {
             onLabelsSorted={recordActivity}
           />
         )}
-        {tab === 'merge' && <MergePdfTab onContextChange={handleContext} />}
+        {tab === 'merge' && (
+          <MergePdfTab
+            onContextChange={handleContext}
+            onContinueToSort={(file) => {
+              setPendingSortFile(file);
+              switchTab('labels');
+            }}
+          />
+        )}
         {tab === 'couriers' && (
           <CouriersSettingsTab
             customCouriers={customCouriers}
