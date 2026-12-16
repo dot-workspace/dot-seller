@@ -33,6 +33,7 @@ import {
   type PageLayout,
   type SortMode,
 } from '@/lib/label-sorter';
+import { consumePendingSortFile } from '@/lib/pending-pdf-handoff';
 
 interface BatchHistoryItem {
   id: string;
@@ -129,6 +130,11 @@ export default function LabelSorterTab({
 
   useEffect(() => {
     setHistory(loadBatchHistory());
+    const handedOff = consumePendingSortFile();
+    if (handedOff) {
+      void handleFiles([handedOff]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Live-render actual Page 1 preview whenever preview is open and layout/crop/sort/labels change
@@ -165,7 +171,7 @@ export default function LabelSorterTab({
     );
   }
 
-  async function handleFiles(fileList: FileList | null) {
+  async function handleFiles(fileList: FileList | File[] | null) {
     if (!fileList?.length) return;
     const pdfs = Array.from(fileList).filter((f) => f.name.toLowerCase().endsWith('.pdf'));
     if (!pdfs.length) {
