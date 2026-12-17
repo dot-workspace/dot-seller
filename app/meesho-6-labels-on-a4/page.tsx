@@ -4,9 +4,9 @@ import LandingLabelSorter from '@/components/LandingLabelSorter';
 import '../landing.css';
 
 export const metadata: Metadata = {
-  title: 'Print 6 Meesho Labels on 1 A4 Sheet Free — Save 83% Paper (2×3 Grid)',
+  title: 'Print 6 Meesho Labels on One A4 Sheet',
   description:
-    'Fit 6 Meesho shipping labels cleanly on a single A4 page (2×3 grid) with auto-cropped margins, dashed cut guides, and live Page 1 preview. Save up to 83% paper & toner—100% free in your browser.',
+    'Fit six Meesho shipping labels on one A4 sheet in a 2×3 grid. Preview the layout, then download a print-ready PDF with cut guides for free.',
   alternates: { canonical: '/meesho-6-labels-on-a4' },
 };
 

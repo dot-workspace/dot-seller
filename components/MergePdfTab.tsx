@@ -60,12 +60,15 @@ function sanitizeFileName(raw: string): string {
 }
 
 export default function MergePdfTab({
+  headingLevel = 1,
   onContextChange,
   onContinueToSort,
 }: {
+  headingLevel?: 1 | 2;
   onContextChange?: (summaryText: string) => void;
   onContinueToSort?: (file: File) => void;
 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h1';
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<MergeItem[]>([]);
@@ -302,7 +305,7 @@ export default function MergePdfTab({
     <div className="stack">
       <div className="hero-bar">
         <div>
-          <h1>Merge PDF</h1>
+          <Heading className="merge-tool-heading">Merge PDF</Heading>
           <p>
             Combine multiple PDFs into one file — reorder them, pick page ranges, and download. Everything happens in your browser; nothing is uploaded.
           </p>

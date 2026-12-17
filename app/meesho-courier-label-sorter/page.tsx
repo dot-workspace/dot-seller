@@ -4,9 +4,9 @@ import LandingLabelSorter from '@/components/LandingLabelSorter';
 import '../landing.css';
 
 export const metadata: Metadata = {
-  title: 'Meesho Courier Label Sorter — Auto-Sort Valmo, Shadowfax, Delhivery & XpressBees',
+  title: 'Meesho Courier Label Sorter & AWB Picklist',
   description:
-    'Automatically sort mixed Meesho shipping label PDFs by courier partner (Valmo, Shadowfax, Delhivery, XpressBees, Ecom Express, BlueDart + custom partners) and SKU. Export ZIP per courier & AWB Picklist CSV free.',
+    'Sort Meesho shipping label PDFs by courier or SKU. Download courier-specific PDFs in a ZIP or export an AWB picklist as CSV for free.',
   alternates: { canonical: '/meesho-courier-label-sorter' },
 };
 

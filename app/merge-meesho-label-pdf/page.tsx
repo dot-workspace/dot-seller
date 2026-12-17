@@ -4,9 +4,9 @@ import MergePdfTab from '@/components/MergePdfTab';
 import '../landing.css';
 
 export const metadata: Metadata = {
-  title: 'Merge Multiple Meesho Label PDFs Free — Flipkart & Amazon PDF Merger',
+  title: 'Merge Meesho Shipping Label PDFs Online',
   description:
-    'Combine multiple Meesho, Flipkart, and Amazon shipping label PDFs into one clean print-ready PDF in seconds. Drag-and-drop reorder, select custom page ranges, 100% free and private in your browser.',
+    'Combine Meesho, Flipkart, and Amazon shipping label PDFs. Reorder files, select page ranges, and download one print-ready PDF free in your browser.',
   alternates: { canonical: '/merge-meesho-label-pdf' },
 };
 
@@ -39,7 +39,7 @@ export default function MergeMeeshoLabelPdfPage() {
             </p>
           </div>
           <div className="lp-tool-frame">
-            <MergePdfTab />
+            <MergePdfTab headingLevel={2} />
           </div>
         </section>
       </main>

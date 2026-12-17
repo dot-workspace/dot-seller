@@ -8,7 +8,7 @@ import '../landing.css';
 export const metadata: Metadata = {
   title: 'Meesho Payment Sheet & RTO Net Profit Calculator Online',
   description:
-    'Analyze Meesho payment & settlement Excel/CSV sheets in seconds. Calculate true net profit per SKU after RTO returns, customer returns, shipping penalties, and product costs—100% private in your browser.',
+    'Upload your Meesho settlement Excel or CSV file to calculate net profit by SKU after RTO, customer returns, shipping fees, and product costs.',
   alternates: { canonical: '/meesho-profit-calculator' },
 };
 

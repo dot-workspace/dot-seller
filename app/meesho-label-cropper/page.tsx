@@ -4,9 +4,9 @@ import LandingLabelSorter from '@/components/LandingLabelSorter';
 import '../landing.css';
 
 export const metadata: Metadata = {
-  title: 'Free Meesho Label Cropper & Courier Sorter (4×6 Thermal, 4-on-A4 & 6-on-A4)',
+  title: 'Free Meesho Label Cropper for 4×6 Thermal & A4',
   description:
-    'Crop Meesho shipping labels for 4×6 thermal printers or fit 4 or 6 labels per A4 page to save up to 83% paper. Auto-sort by Valmo, Shadowfax, Delhivery, XpressBees + custom couriers and export AWB packing picklists — 100% free in your browser.',
+    'Crop Meesho shipping labels for 4×6 thermal printers or print 4 or 6 per A4 sheet. Sort by courier and export AWB picklists for free in your browser.',
   alternates: { canonical: '/meesho-label-cropper' },
 };
 

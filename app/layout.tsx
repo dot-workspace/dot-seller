@@ -6,11 +6,11 @@ const SITE_URL = 'https://dot-seller.vercel.app';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Dot Seller — Free Meesho Label Cropper, Courier Sorter & RTO Profit Analyzer',
+    default: 'Dot Seller | Meesho Label Tools & Profit Calculator',
     template: '%s | Dot Seller',
   },
   description:
-    'Free browser-side Meesho seller toolkit: sort shipping labels by courier & SKU (Valmo, Shadowfax, Delhivery, XpressBees + custom couriers), crop 4x6 thermal, print 4 or 6 labels per A4, export AWB packing picklists, and calculate true RTO net profit.',
+    'Free Meesho seller tools to crop and sort shipping labels, merge PDFs, print on A4 or 4×6 thermal paper, and calculate net profit after returns.',
   keywords: [
     'Meesho label cropper',
     'Meesho shipping label sorter',
