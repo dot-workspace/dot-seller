@@ -1,5 +1,6 @@
 'use client';
 
+import { trackTraffic } from '@/lib/traffic-client';
 import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -213,6 +214,7 @@ export default function MergePdfTab({
       copy.set(bytes);
       const fileName = sanitizeFileName(outputName);
       const mergedFile = new File([copy], fileName, { type: 'application/pdf' });
+      trackTraffic('merge_pdf');
       setMergedResult({
         file: mergedFile,
         fileName,

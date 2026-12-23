@@ -1,3 +1,4 @@
+import TrafficTracker from '@/components/TrafficTracker';
 import type { Metadata } from 'next';
 import './globals.css';
 
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(SOFTWARE_JSON_LD) }}
         />
+        <TrafficTracker />
         {children}
       </body>
     </html>

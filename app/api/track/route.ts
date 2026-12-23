@@ -26,15 +26,18 @@ export async function POST(req: Request) {
       (count > 0 && (typeof requestId !== 'string' || !UUID.test(requestId)))) {
     return NextResponse.json({ error: 'Invalid seller activity.' }, { status: 400 });
   }
+  const visitor = req.headers.get('dnt') !== '1' && req.headers.get('sec-gpc') !== '1' &&
+    typeof body?.visitor === 'string' && UUID.test(body.visitor) ? body.visitor : null;
   try {
     const user = await verifiedSeller(req);
     if (!user) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
-    await sellerDb('rpc/record_seller_activity', {
+    await sellerDb(visitor ? 'rpc/record_seller_activity_with_traffic' : 'rpc/record_seller_activity', {
       method: 'POST',
       body: JSON.stringify({
         p_user: user.id, p_email: user.email, p_city: location(req, 'city'),
         p_region: location(req, 'country-region'), p_lat: coordinate(req, 'latitude', 90),
         p_lng: coordinate(req, 'longitude', 180), p_count: count, p_request: count ? requestId : null,
+        ...(visitor ? { p_visitor: visitor } : {}),
       }),
     });
     return NextResponse.json({ ok: true });

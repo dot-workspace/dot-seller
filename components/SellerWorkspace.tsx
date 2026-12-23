@@ -1,5 +1,6 @@
 'use client';
 
+import { trackTraffic } from '@/lib/traffic-client';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { BarChart3, Crown, Layers, Menu, Moon, PackageCheck, ShieldCheck, SlidersHorizontal, Sun, X } from 'lucide-react';
@@ -59,6 +60,7 @@ export default function SellerWorkspace({ dotSession, onSignIn, onSignOut }: {
   onSignOut: () => void;
 }) {
   const [requestedTab, setTab] = useState<Tab>('labels');
+  const [trafficReady, setTrafficReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [customCouriers, setCustomCouriers] = useState<CustomCourier[]>([]);
@@ -88,7 +90,12 @@ export default function SellerWorkspace({ dotSession, onSignIn, onSignOut }: {
     if (initialTab === 'pro' || initialTab === 'profit' || initialTab === 'couriers' || initialTab === 'merge') {
       setTab(initialTab);
     }
+    setTrafficReady(true);
   }, []);
+
+  useEffect(() => {
+    if (trafficReady && !checkingProfit) trackTraffic('page_view', '/workspace/' + tab);
+  }, [tab, checkingProfit, trafficReady]);
 
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark';

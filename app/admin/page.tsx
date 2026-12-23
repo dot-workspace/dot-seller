@@ -1,7 +1,10 @@
 'use client';
 
+import TrafficAnalytics from '@/components/TrafficAnalytics';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
+  ArrowUpRight,
   BarChart3,
   CreditCard,
   Globe,
@@ -11,7 +14,6 @@ import {
   Moon,
   Percent,
   Plus,
-  Search,
   Settings,
   Sun,
   Users,
@@ -63,15 +65,26 @@ function adminHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : undefined;
 }
 
-const WORKSPACE_APPS = [
-  { id: 'dot-seller', name: 'Dot Seller', href: 'https://dotworkspace.vercel.app/dot-seller/admin' },
-  { id: 'dot-notes', name: 'Dot Notes', href: 'https://dotworkspace.vercel.app/dot-notes/admin' },
-  { id: 'dobal', name: 'Dobal AI', href: 'https://dotworkspace.vercel.app/dobal/admin' },
-  { id: 'gather', name: 'Gather', href: 'https://dotworkspace.vercel.app/gather/admin' },
-  { id: 'drivepool', name: 'Drivepool', href: 'https://dotworkspace.vercel.app/drivepool/admin' },
-];
+type Section = 'home' | 'orders' | 'users' | 'live' | 'traffic' | 'reports' | 'discounts' | 'settings';
 
-type Section = 'home' | 'orders' | 'users' | 'live' | 'reports' | 'discounts' | 'settings';
+const navigation = [
+  { label: 'Dashboard', links: [
+    { id: 'home', label: 'Overview', icon: Home },
+    { id: 'traffic', label: 'Traffic', icon: Activity },
+    { id: 'live', label: 'Live sellers', icon: Globe },
+  ] },
+  { label: 'Business', links: [
+    { id: 'users', label: 'Sellers', icon: Users },
+    { id: 'orders', label: 'Orders & plans', icon: CreditCard },
+    { id: 'discounts', label: 'Discounts', icon: Percent },
+    { id: 'reports', label: 'Reports', icon: BarChart3 },
+  ] },
+] as const;
+
+const sectionTitles: Record<Section, string> = {
+  home: 'Overview', traffic: 'Traffic', live: 'Live sellers', users: 'Sellers',
+  orders: 'Orders & plans', discounts: 'Discounts', reports: 'Reports', settings: 'Settings',
+};
 const TOKEN_KEY = 'dot_seller:admin_token:v1';
 
 export default function AdminDashboardPage() {
@@ -83,7 +96,7 @@ export default function AdminDashboardPage() {
 
   const [dark, setDark] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
-  const [section, setSection] = useState<Section>('live');
+  const [section, setSection] = useState<Section>('home');
   const [zoom, setZoom] = useState(1);
   const [search, setSearch] = useState('');
   const [planFilter, setPlanFilter] = useState<'ALL' | 'Starter' | 'Seller Pro' | 'Growth Suite'>('ALL');
@@ -311,11 +324,11 @@ export default function AdminDashboardPage() {
             <img src="/favicon.svg" alt="" width={28} height={28} />
             <div>
               <strong style={{ fontSize: 16, display: 'block' }}>Dot Seller Admin</strong>
-              <span style={{ fontSize: 12, color: '#94a3b8' }}>Dot Workspace Owner Console</span>
+              <span style={{ fontSize: 12, color: '#94a3b8' }}>Owner access</span>
             </div>
           </div>
 
-          <h1 style={{ fontSize: 20, margin: '0 0 6px' }}>Enter Admin Password</h1>
+          <h1>Sign in to Seller Admin</h1>
           <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 18px' }}>
             Protected live analytics, seller profiles, and revenue controls.
           </p>
@@ -325,6 +338,8 @@ export default function AdminDashboardPage() {
               type="password"
               required
               autoFocus
+              aria-label="Admin password"
+              autoComplete="current-password"
               placeholder="Admin password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -339,7 +354,7 @@ export default function AdminDashboardPage() {
               disabled={authBusy}
               style={{
                 padding: '11px 16px', borderRadius: 11, border: 0,
-                background: '#8b5cf6', color: '#fff', fontWeight: 600, fontSize: 14, cursor: 'pointer',
+                background: '#0071e3', color: '#fff', fontWeight: 600, fontSize: 14, cursor: 'pointer',
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               }}
             >
@@ -360,63 +375,23 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="admin-shell" data-theme={dark ? 'dark' : 'light'}>
-      {/* Dark Shopify-style Left Navigation Rail */}
       <aside className="rail">
         <div className="rail-brand">
-          <img src="/favicon.svg" alt="" width={24} height={24} />
-          <span>Dot Seller</span>
+          <img src="/favicon.svg" alt="" width={34} height={34} />
+          <div><strong>Dot Seller</strong><span>Admin console</span></div>
         </div>
 
-        <div className="rail-search">
-          <Search size={13} color="#94a3b8" />
-          <input
-            type="text"
-            placeholder="Search"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              const hit = users.find((seller) => Number.isFinite(seller.lat) && Number.isFinite(seller.lng) && seller.city.toLowerCase().includes(e.target.value.toLowerCase()));
-              if (e.target.value.length >= 3 && hit) setFocusTarget({ lat: hit.lat, lng: hit.lng });
-            }}
-          />
-          <kbd>⌘K</kbd>
-        </div>
-
-        <nav className="rail-nav">
-          <button type="button" className={`rail-item${section === 'home' ? ' active' : ''}`} onClick={() => setSection('home')}>
-            <Home size={15} /> Home
-          </button>
-          <button type="button" className={`rail-item${section === 'orders' ? ' active' : ''}`} onClick={() => setSection('orders')}>
-            <CreditCard size={15} /> Orders & Plans
-            <span className="rail-badge">{stats.paidOrders}</span>
-          </button>
-          <button type="button" className={`rail-item${section === 'users' ? ' active' : ''}`} onClick={() => setSection('users')}>
-            <Users size={15} /> Sellers & Users
-          </button>
-          <button type="button" className={`rail-item${section === 'discounts' ? ' active' : ''}`} onClick={() => setSection('discounts')}>
-            <Percent size={15} /> Discounts
-          </button>
-
-          <div className="rail-section">Analytics</div>
-          <button type="button" className={`rail-item sub${section === 'reports' ? ' active' : ''}`} onClick={() => setSection('reports')}>
-            <BarChart3 size={14} /> Reports
-          </button>
-          <button type="button" className={`rail-item sub${section === 'live' ? ' active' : ''}`} onClick={() => setSection('live')}>
-            <Globe size={14} /> Live View
-          </button>
-
-          <div className="rail-section">Dot Workspace Admins</div>
-          {WORKSPACE_APPS.map((app) => (
-            <a
-              key={app.id}
-              href={app.href}
-              target="_top"
-              className={`rail-item${app.id === 'dot-seller' ? ' active' : ''}`}
-              style={app.id === 'dot-seller' ? { background: 'rgba(139,92,246,0.18)', color: '#ddd6fe' } : undefined}
-            >
-              <span style={{ width: 7, height: 7, borderRadius: '50%', background: app.id === 'dot-seller' ? '#a78bfa' : '#52525b' }} />
-              {app.name}
-            </a>
+        <nav className="rail-nav" aria-label="Admin navigation">
+          {navigation.map(group => (
+            <div className="rail-group" key={group.label}>
+              <div className="rail-section">{group.label}</div>
+              {group.links.map(({ id, label, icon: Icon }) => (
+                <button type="button" key={id} aria-current={section === id ? 'page' : undefined}
+                  className={`rail-item${section === id ? ' active' : ''}`} onClick={() => setSection(id)}>
+                  <Icon size={17} /> {label}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
 
@@ -430,25 +405,15 @@ export default function AdminDashboardPage() {
         </div>
       </aside>
 
-      {/* Main Rounded Content Workspace */}
       <div className="main-canvas">
         <header className="canvas-topbar">
           <div className="canvas-title">
-            {section === 'live' ? (
-              <>
-                <Globe size={16} />
-                <span>Live View</span>
-                <span className="live-dot" />
-                <span style={{ fontSize: 12, color: 'var(--a-muted)', fontWeight: 500 }}>Just now</span>
-              </>
-            ) : (
-              <span style={{ textTransform: 'capitalize' }}>
-                {section === 'orders' ? 'Orders & Plans' : section === 'users' ? 'Sellers & Users' : section}
-              </span>
-            )}
+            <span className="canvas-context">Admin</span>
+            <span className="canvas-divider" aria-hidden="true">/</span>
+            <span>{sectionTitles[section]}</span>
+            {section === 'live' && <span className="live-dot" aria-label="Live sellers" />}
           </div>
 
-          {dataError && <p role="alert">{dataError}</p>}
           <div className="topbar-controls">
             <button type="button" className="a-btn" onClick={() => setSoundOn((s) => !s)} aria-label="Toggle sound">
               {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
@@ -458,6 +423,8 @@ export default function AdminDashboardPage() {
             </button>
           </div>
         </header>
+
+        {dataError && <p className="admin-data-error" role="alert">{dataError}</p>}
 
         {section === 'live' && (
           <div className="live-grid">
@@ -561,6 +528,15 @@ export default function AdminDashboardPage() {
 
         {section === 'home' && (
           <main className="page-pad">
+            <section className="admin-hero">
+              <div>
+                <h1>Seller overview</h1>
+                <p>See how your tools are used and manage the sellers who use them.</p>
+              </div>
+              <button type="button" className="hero-action" onClick={() => setSection('traffic')}>
+                View traffic <ArrowUpRight size={17} />
+              </button>
+            </section>
             <div className="kpi-4">
               <div className="a-card">
                 <div className="kpi-title">Pro plan value / month</div>
@@ -575,21 +551,22 @@ export default function AdminDashboardPage() {
               <div className="a-card">
                 <div className="kpi-title">Labels Sorted (All Sellers)</div>
                 <div className="kpi-number">{stats.totalLabels.toLocaleString('en-IN')}</div>
-                <div className="kpi-sub">100% browser-side (₹0 compute cost)</div>
+                <div className="kpi-sub">Recorded on seller accounts</div>
               </div>
               <div className="a-card">
                 <div className="kpi-title">Sellers with Pro</div>
                 <div className="kpi-number">{stats.convRate}%</div>
-                <div className="kpi-sub">Target benchmark: 8–15%</div>
+                <div className="kpi-sub">Share of registered sellers</div>
               </div>
             </div>
 
             <div className="grid-2">
               <div className="a-card">
-                <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Recent Seller Signups & Upgrades</h3>
+                <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Recently registered sellers</h3>
                 <table className="admin-table">
                   <thead><tr><th>Seller</th><th>City</th><th>Plan</th></tr></thead>
                   <tbody>
+                    {!users.length && <tr><td colSpan={3}>No seller records available.</td></tr>}
                     {users.slice(0, 5).map((u) => (
                       <tr key={u.id}>
                         <td><strong>{u.name}</strong></td>
@@ -602,7 +579,7 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="a-card">
-                <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Quick Owner Actions</h3>
+                <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Quick actions</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <button type="button" className="a-btn" onClick={() => setSection('users')}>
                     <Users size={15} /> Manage Sellers & Grant Manual Pro (WhatsApp UPI)
@@ -698,6 +675,8 @@ export default function AdminDashboardPage() {
             </div>
           </main>
         )}
+
+        {section === 'traffic' && <TrafficAnalytics getHeaders={adminHeaders} />}
 
         {section === 'reports' && (
           <main className="page-pad">

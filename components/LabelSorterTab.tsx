@@ -1,5 +1,6 @@
 'use client';
 
+import { trackTraffic } from '@/lib/traffic-client';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -308,6 +309,7 @@ export default function LabelSorterTab({
         new Blob([copy], { type: 'application/pdf' }),
         `dot-seller-labels-${sortMode}${layoutTag}-${stamp}.pdf`,
       );
+      trackTraffic(thermalCrop ? 'crop_pdf' : 'sort_pdf');
       void onLabelsSorted(summary.totalLabels).catch(() => {
         setError('PDF downloaded. Seller activity could not be saved.');
       });
@@ -329,6 +331,8 @@ export default function LabelSorterTab({
       const stamp = new Date().toISOString().slice(0, 10);
       const layoutTag = layout === 'a4-6up' ? '-A4-6up' : layout === 'a4-4up' ? '-A4-4up' : '';
       triggerDownload(zipBlob, `dot-seller-by-courier${layoutTag}-${stamp}.zip`);
+      trackTraffic('courier_zip');
+      if (thermalCrop) trackTraffic('crop_pdf');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not build courier ZIP.');
     } finally {
@@ -341,6 +345,7 @@ export default function LabelSorterTab({
     if (!summary) return;
     const csv = picklistToCsv(summary, sortMode);
     const stamp = new Date().toISOString().slice(0, 10);
+    trackTraffic('picklist');
     triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `dot-seller-picklist-awb-${stamp}.csv`);
   }
 
