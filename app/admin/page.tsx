@@ -112,6 +112,7 @@ export default function AdminDashboardPage() {
   const [astronautEvent, setAstronautEvent] = useState<AstronautEvent | null>(null);
   const [focusTarget, setFocusTarget] = useState<{ lat: number; lng: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [liveTraffic, setLiveTraffic] = useState<{ live: number; devices: { label: string; count: number }[] }>({ live: 0, devices: [] });
 
   // Verify the admin session when the Dot Workspace iframe loads.
   useEffect(() => {
@@ -170,13 +171,17 @@ export default function AdminDashboardPage() {
       if (pending) return;
       pending = true;
       try {
-        const response = await fetch('/api/admin/sellers', { headers: adminHeaders(), cache: 'no-store' });
+        const [response, liveResponse] = await Promise.all([
+          fetch('/api/admin/sellers', { headers: adminHeaders(), cache: 'no-store' }),
+          fetch('/api/admin/live', { headers: adminHeaders(), cache: 'no-store' }),
+        ]);
         if (!active) return;
         if (response.status === 401) {
           setAuthState('locked');
           return;
         }
         if (!response.ok) throw new Error('Seller database unavailable.');
+        if (liveResponse.ok) setLiveTraffic(await liveResponse.json());
         const data = await response.json() as {
           users: SellerRow[];
           coupons: { code: string; discount_inr: number; active: boolean }[];
@@ -219,7 +224,7 @@ export default function AdminDashboardPage() {
       }
     }
     void poll();
-    const timer = setInterval(poll, 12000);
+    const timer = setInterval(poll, 5000);
     return () => { active = false; clearInterval(timer); };
   }, [authState, revision]);
 
@@ -432,7 +437,7 @@ export default function AdminDashboardPage() {
               <div className="kpi-2x2">
                 <div className="a-card">
                   <div className="kpi-title">Sellers active in last 30 min</div>
-                  <div className="kpi-number">{stats.visitorsNow}</div>
+                  <div className="kpi-number">{liveTraffic.live}</div>
                 </div>
                 <div className="a-card">
                   <div className="kpi-title">Pro plan value / month</div>
@@ -441,7 +446,7 @@ export default function AdminDashboardPage() {
                 <div className="a-card">
                   <div className="kpi-title">Active sellers</div>
                   <div className="kpi-number">
-                    {stats.visitorsNow}
+                    {liveTraffic.live}
 
                   </div>
                 </div>
@@ -456,7 +461,7 @@ export default function AdminDashboardPage() {
                 <div className="behavior-cols">
                   <div className="behavior-col">
                     <div className="behavior-label">Active tools</div>
-                    <div className="behavior-val">{stats.visitorsNow}</div>
+                    <div className="behavior-val">{liveTraffic.live}</div>
                   </div>
                   <div className="behavior-col">
                     <div className="behavior-label">Viewing Pro</div>
@@ -467,6 +472,13 @@ export default function AdminDashboardPage() {
                     <div className="behavior-val">{stats.paidOrders}</div>
                   </div>
                 </div>
+              </div>
+
+              <div className="a-card">
+                <div className="kpi-title">Live devices · last 5 minutes</div>
+                {liveTraffic.devices.length ? liveTraffic.devices.map((item) => (
+                  <div className="loc-row" key={item.label}><div className="loc-name">{item.label}</div><span className="loc-count">{item.count}</span></div>
+                )) : <div className="behavior-label">No active visitors</div>}
               </div>
 
               <div className="a-card">
