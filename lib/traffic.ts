@@ -14,6 +14,7 @@ export const trafficPages = {
 } as const;
 
 export const trafficActions = {
+  presence: 'Active presence',
   crop_pdf: 'Cropped labels',
   sort_pdf: 'Sorted PDF',
   courier_zip: 'Courier ZIP',

@@ -4,7 +4,7 @@ import { sellerDb } from '@/lib/seller-db';
 
 export async function GET(request: Request) {
   if (!isAdminRequest(request)) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
-  const since = new Date(Date.now() - 5 * 60_000).toISOString();
+  const since = new Date(Date.now() - 60_000).toISOString();
   try {
     const events = await sellerDb<Array<{ visitor_id: string; device: string; page: string }>>(`seller_traffic_events?select=visitor_id,device,page&occurred_at=gte.${encodeURIComponent(since)}&order=occurred_at.desc&limit=1000`);
     const visitors = [...new Map(events.map((event) => [event.visitor_id, event])).values()];

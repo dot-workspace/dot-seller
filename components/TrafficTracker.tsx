@@ -13,5 +13,10 @@ export default function TrafficTracker() {
       trackTraffic('page_view', path);
     }
   }, [path]);
+  useEffect(() => {
+    if (!path) return;
+    const timer = window.setInterval(() => trackTraffic('presence', path), 20_000);
+    return () => window.clearInterval(timer);
+  }, [path]);
   return null;
 }
